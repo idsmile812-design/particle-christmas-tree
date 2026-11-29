@@ -135,12 +135,17 @@ window.LumierePresets = (function () {
   ];
 
   const ANIMATION_MODES = [
-    { id: 'rotate', label: '优雅环绕' },
-    { id: 'gather', label: '星海汇聚' },
-    { id: 'breathe', label: '呼吸律动' },
-    { id: 'wave', label: '光波流转' },
-    { id: 'vortex', label: '流光漩涡' }
+    { id: 'rotate', label: '优雅环绕', icon: 'refresh' },
+    { id: 'gather', label: '星海汇聚', icon: 'sparkles' },
+    { id: 'spiral-rise', label: '螺旋描绘', icon: 'spiral' },
+    { id: 'ring-stack', label: '星环层叠', icon: 'ripple' },
+    { id: 'beam-grow', label: '光束生长', icon: 'star' },
+    { id: 'breathe', label: '呼吸律动', icon: 'heart' },
+    { id: 'wave', label: '光波流转', icon: 'ripple' },
+    { id: 'vortex', label: '流光漩涡', icon: 'spiral' }
   ];
+
+  const FORMATION_MODES = ['gather', 'spiral-rise', 'ring-stack', 'beam-grow'];
 
   const MUSIC_TRACKS = [
     { id: 'jingle', label: '铃儿响叮当 (Jingle Bells)' },
@@ -188,7 +193,7 @@ window.LumierePresets = (function () {
       fireworks: true
     },
     animation: {
-      mode: 'gather',
+      mode: 'spiral-rise',
       speed: 1.0,
       cameraSway: true,
       morphText: 'Merry Xmas'
@@ -217,6 +222,7 @@ window.LumierePresets = (function () {
     TREE_SHAPES,
     TOPPER_STYLES,
     ANIMATION_MODES,
+    FORMATION_MODES,
     MUSIC_TRACKS,
     FONT_STYLES,
     DEFAULT_CONFIG,

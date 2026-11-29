@@ -173,7 +173,7 @@
   buildPills('animModeGrid', P.ANIMATION_MODES, id => {
     config.animation.mode = id;
     syncControlsFromConfig();
-    applyUpdate({ replayGather: id === 'gather' });
+    applyUpdate({ replayGather: P.FORMATION_MODES.includes(id) });
   });
 
   // Populate Selects

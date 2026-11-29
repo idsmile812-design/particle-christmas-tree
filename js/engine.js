@@ -10,6 +10,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   let config = JSON.parse(JSON.stringify(initialConfig));
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let rafId = null;
   let lastTime = performance.now();
   let elapsed = 0;
@@ -68,6 +69,50 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   function rgba(hex, a) {
     const c = hexToRgb(hex);
     return 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + a + ')';
+  }
+
+  function clamp01(value) {
+    return Math.max(0, Math.min(1, value));
+  }
+
+  function cubicBezier(x1, y1, x2, y2) {
+    function sample(a, b, t) {
+      const inv = 1 - t;
+      return 3 * inv * inv * t * a + 3 * inv * t * t * b + t * t * t;
+    }
+    function derivative(a, b, t) {
+      const inv = 1 - t;
+      return 3 * inv * inv * a + 6 * inv * t * (b - a) + 3 * t * t * (1 - b);
+    }
+    return function (x) {
+      if (x <= 0 || x >= 1) return x;
+      let t = x;
+      for (let i = 0; i < 7; i++) {
+        const error = sample(x1, x2, t) - x;
+        if (Math.abs(error) < 0.000001) break;
+        const slope = derivative(x1, x2, t);
+        if (Math.abs(slope) < 0.000001) break;
+        t = clamp01(t - error / slope);
+      }
+      return sample(y1, y2, t);
+    };
+  }
+
+  const easeFormation = cubicBezier(0.77, 0, 0.175, 1);
+
+  function isFormationMode(mode) {
+    return mode === 'gather' || isStagedFormation(mode);
+  }
+
+  function isStagedFormation(mode) {
+    return mode === 'spiral-rise' || mode === 'ring-stack' || mode === 'beam-grow';
+  }
+
+  function formationDuration(mode) {
+    if (mode === 'spiral-rise') return 4.8;
+    if (mode === 'ring-stack') return 4.5;
+    if (mode === 'beam-grow') return 4.4;
+    return 1 / 0.42;
   }
 
   function makeSprite(colorHex, shape) {
@@ -640,9 +685,12 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
 
   function drawStarTopper(t, fov, camDist, morphFactor, textFactor) {
     if (!config.scene.starTopper) return;
-    const visibility = Math.max(0, 1 - textFactor * 1.4);
+    const stagedVisibility = isStagedFormation(config.animation.mode)
+      ? easeFormation(clamp01((gatherProgress - 0.78) / 0.22))
+      : 1;
+    const visibility = Math.max(0, 1 - textFactor * 1.4) * stagedVisibility;
     if (visibility <= 0.02) return;
-    const apexY = -222 - morphFactor * 120;
+    const apexY = -222 - (isStagedFormation(config.animation.mode) ? 0 : morphFactor * 120);
     const p = project(0, apexY, 0, fov, camDist);
     if (!p) return;
 
@@ -796,6 +844,136 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     ctx.restore();
   }
 
+  function getParticleFormation(pt, mode, progress) {
+    const up = clamp01(1 - pt.hNorm);
+    const y = 210 - up * 420;
+    let startAt;
+    let span;
+    let sx;
+    let sz;
+
+    if (mode === 'spiral-rise') {
+      const angle = up * Math.PI * 2 * 5.25 - Math.PI / 2;
+      const radius = 175 * (1 - up);
+      startAt = 0.34 + up * 0.34;
+      span = 0.32;
+      sx = Math.cos(angle) * radius;
+      sz = Math.sin(angle) * radius;
+    } else if (mode === 'ring-stack') {
+      const angle = Math.atan2(pt.tz, pt.tx);
+      const radius = 175 * (1 - up) + 8;
+      startAt = 0.3 + up * 0.38;
+      span = 0.32;
+      sx = Math.cos(angle) * radius;
+      sz = Math.sin(angle) * radius;
+    } else {
+      startAt = 0.27 + up * 0.36;
+      span = 0.37;
+      sx = 0;
+      sz = 0;
+    }
+
+    const local = clamp01((progress - startAt) / span);
+    const eased = easeFormation(local);
+    return {
+      x: sx * (1 - eased) + pt.tx * eased,
+      y: y * (1 - eased) + pt.ty * eased,
+      z: sz * (1 - eased) + pt.tz * eased,
+      alpha: local <= 0 ? 0 : clamp01(local * 3)
+    };
+  }
+
+  function strokeFormationPath(points, color, lineWidth, alpha) {
+    if (points.length < 2 || alpha <= 0.005) return;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+    ctx.strokeStyle = rgba(color, alpha);
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+
+  function drawFormationHead(point, radius, alpha) {
+    if (!point || alpha <= 0.005) return;
+    const sprite = spriteCache['star:star'] || spriteCache['star:glow'];
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sprite, point.x - radius, point.y - radius, radius * 2, radius * 2);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawFormationGuide(mode, progress, fov, camDist) {
+    if (!isStagedFormation(mode) || progress >= 1 || morphMode !== 'tree') return;
+    const fade = 1 - easeFormation(clamp01((progress - 0.56) / 0.44));
+    if (fade <= 0.005) return;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (mode === 'spiral-rise') {
+      const lineProgress = clamp01(progress / 0.44);
+      const points = [];
+      const steps = Math.max(2, Math.ceil(220 * lineProgress));
+      for (let i = 0; i <= steps; i++) {
+        const up = (i / steps) * lineProgress;
+        const angle = up * Math.PI * 2 * 5.25 - Math.PI / 2;
+        const radius = 175 * (1 - up);
+        const point = project(Math.cos(angle) * radius, 210 - up * 420, Math.sin(angle) * radius, fov, camDist);
+        if (point) points.push(point);
+      }
+      strokeFormationPath(points, config.colors.primary, 5, 0.13 * fade);
+      strokeFormationPath(points, config.colors.star, 1.25, 0.9 * fade);
+      drawFormationHead(points[points.length - 1], 11, 0.9 * fade);
+    } else if (mode === 'ring-stack') {
+      const reveal = clamp01(progress / 0.52);
+      let head = null;
+      for (let ring = 0; ring < 7; ring++) {
+        const local = clamp01(reveal * 7 - ring);
+        if (local <= 0) continue;
+        const up = ring / 6;
+        const radius = 175 * (1 - up) + 8;
+        const points = [];
+        const steps = Math.max(2, Math.ceil(56 * local));
+        for (let i = 0; i <= steps; i++) {
+          const angle = (i / steps) * Math.PI * 2 * local - Math.PI / 2;
+          const point = project(Math.cos(angle) * radius, 210 - up * 420, Math.sin(angle) * radius, fov, camDist);
+          if (point) points.push(point);
+        }
+        strokeFormationPath(points, config.colors.primary, 4.5, 0.1 * fade);
+        strokeFormationPath(points, config.colors.star, 1.05, 0.72 * fade);
+        if (local < 1) head = points[points.length - 1];
+      }
+      drawFormationHead(head, 9, 0.8 * fade);
+    } else {
+      const beamProgress = clamp01(progress / 0.42);
+      const beam = [
+        project(0, 210, 0, fov, camDist),
+        project(0, 210 - beamProgress * 420, 0, fov, camDist)
+      ].filter(Boolean);
+      strokeFormationPath(beam, config.colors.primary, 8, 0.12 * fade);
+      strokeFormationPath(beam, config.colors.star, 1.4, 0.9 * fade);
+
+      for (let tier = 0; tier < 7; tier++) {
+        const up = tier / 6;
+        const branchProgress = clamp01((beamProgress - up) * 6);
+        if (branchProgress <= 0) continue;
+        const radius = 175 * (1 - up) * branchProgress;
+        for (let branch = 0; branch < 6; branch++) {
+          const angle = branch * Math.PI / 3 + up * 0.7;
+          const points = [
+            project(0, 210 - up * 420, 0, fov, camDist),
+            project(Math.cos(angle) * radius, 210 - up * 420, Math.sin(angle) * radius, fov, camDist)
+          ].filter(Boolean);
+          strokeFormationPath(points, config.colors.primary, 3.5, 0.08 * fade);
+          strokeFormationPath(points, config.colors.star, 0.9, 0.42 * fade);
+        }
+      }
+      drawFormationHead(beam[beam.length - 1], 10, 0.9 * fade);
+    }
+    ctx.restore();
+  }
+
   function render(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
@@ -827,11 +1005,14 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     rotX += (targetRotX - rotX) * Math.min(1, dt * 5);
     zoom += (targetZoom - zoom) * Math.min(1, dt * 6);
 
-    // Gather intro easing
+    // Formation timing stays independent from the ambient rotation speed.
     if (gatherProgress < 1) {
-      gatherProgress = Math.min(1, gatherProgress + dt * 0.42);
+      gatherProgress = Math.min(1, gatherProgress + dt / formationDuration(animMode));
     }
-    const easeGather = 1 - Math.pow(1 - gatherProgress, 3);
+    const stagedForming = isStagedFormation(animMode) && gatherProgress < 1 && morphMode === 'tree';
+    const easeGather = isStagedFormation(animMode)
+      ? easeFormation(gatherProgress)
+      : 1 - Math.pow(1 - gatherProgress, 3);
 
     // Scatter & Text morph easing
     const targetScatter = morphMode === 'scatter' ? 1 : 0;
@@ -840,12 +1021,16 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     textMorphProgress += (targetText - textMorphProgress) * Math.min(1, dt * 3.6);
     const morphFactor = Math.max(scatterProgress, 1 - easeGather);
     const textFactor = textMorphProgress;
+    const formationDecorFade = isStagedFormation(animMode)
+      ? easeFormation(clamp01((gatherProgress - 0.68) / 0.32))
+      : 1;
 
     const minDim = Math.min(width, height);
     const fov = Math.max(460, minDim * 0.82);
     const camDist = 660;
 
     drawBackdrop(elapsed);
+    drawFormationGuide(animMode, gatherProgress, fov, camDist);
 
     const drawList = [];
     const sizeBase = config.particle.size || 1.0;
@@ -878,9 +1063,21 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
 
     for (let i = 0; i < treeParticles.length; i++) {
       const pt = treeParticles[i];
-      let px = pt.tx * (1 - morphFactor) + pt.sx * morphFactor;
-      let py = pt.ty * (1 - morphFactor) + pt.sy * morphFactor;
-      let pz = pt.tz * (1 - morphFactor) + pt.sz * morphFactor;
+      let px;
+      let py;
+      let pz;
+      let formationAlpha = 1;
+      if (stagedForming) {
+        const formed = getParticleFormation(pt, animMode, gatherProgress);
+        px = formed.x;
+        py = formed.y;
+        pz = formed.z;
+        formationAlpha = formed.alpha;
+      } else {
+        px = pt.tx * (1 - morphFactor) + pt.sx * morphFactor;
+        py = pt.ty * (1 - morphFactor) + pt.sy * morphFactor;
+        pz = pt.tz * (1 - morphFactor) + pt.sz * morphFactor;
+      }
 
       if (textFactor > 0.005) {
         px = px * (1 - textFactor) + pt.mx * textFactor;
@@ -888,7 +1085,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         pz = pz * (1 - textFactor) + pt.mz * textFactor;
       }
 
-      if (morphFactor > 0.01 && textFactor < 0.5) {
+      if (morphFactor > 0.01 && textFactor < 0.5 && !stagedForming) {
         // Gentle cosmic swirl during gather/scatter
         const swirlA = morphFactor * 2.6 * (1 - pt.hNorm * 0.4) * (1 - textFactor);
         const cs = Math.cos(swirlA);
@@ -941,7 +1138,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         y: p.y,
         z: p.z,
         r: pt.size * p.scale * sizeBase * (1.02 + glowMul * 0.42) * (waveBoost > 1 ? 1.15 : 1) * (1 + beatPulse * 0.18) * (textFactor > 0.5 ? 0.88 : 1),
-        alpha: Math.min(0.76, tw * depthAlpha * (0.24 + glowMul * 0.16) * waveBoost * beatGlow * (1 + textFactor * 0.25)),
+        alpha: Math.min(0.76, tw * depthAlpha * (0.24 + glowMul * 0.16) * waveBoost * beatGlow * (1 + textFactor * 0.25)) * formationAlpha,
         sprite: spriteCache[pt.role + ':' + pt.shape] || spriteCache['primary:glow']
       });
     }
@@ -961,7 +1158,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         drawList.push({
           x: p.x, y: p.y, z: p.z,
           r: rp.size * p.scale * sizeBase * (1.05 + glowMul * 0.35) * (1 + beatPulse * 0.18),
-          alpha: Math.min(0.68, (0.26 + flowGlow * 0.32) * (0.65 + glowMul * 0.2)) * ribFade,
+          alpha: Math.min(0.68, (0.26 + flowGlow * 0.32) * (0.65 + glowMul * 0.2)) * ribFade * formationDecorFade,
           sprite: spriteCache[rp.role + ':glow']
         });
       }
@@ -981,7 +1178,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         drawList.push({
           x: p.x, y: p.y, z: p.z,
           r: op.size * p.scale * sizeBase * 1.45 * pulse,
-          alpha: 0.72 * ornFade,
+          alpha: 0.72 * ornFade * formationDecorFade,
           sprite: spriteCache[op.role + ':bokeh']
         });
       }
@@ -1199,7 +1396,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       if (morphTextChanged) buildTextTargets(config.animation && config.animation.morphText);
     }
 
-    if (opts.replayGather || (prev.animation.mode !== 'gather' && config.animation.mode === 'gather')) {
+    if (opts.replayGather || (prev.animation.mode !== config.animation.mode && isFormationMode(config.animation.mode))) {
       replayGather();
     }
   }
@@ -1209,7 +1406,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     scattered = false;
     scatterProgress = 0;
     textMorphProgress = 0;
-    gatherProgress = 0;
+    gatherProgress = reducedMotion ? 1 : 0;
   }
 
   function setMorphMode(mode) {
@@ -1246,8 +1443,8 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     resize();
     rebuildSprites();
     buildTreeGeometry();
-    if (config.animation.mode === 'gather') {
-      gatherProgress = 0;
+    if (isFormationMode(config.animation.mode)) {
+      gatherProgress = reducedMotion ? 1 : 0;
     }
     window.addEventListener('resize', resize);
     canvas.addEventListener('mousedown', onPointerDown);
