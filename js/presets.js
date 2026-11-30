@@ -204,6 +204,9 @@ window.LumierePresets = (function () {
       aurora: true,
       fireworks: true
     },
+    display: {
+      crt: false
+    },
     animation: {
       mode: 'rotate',
       formation: 'spiral-rise',

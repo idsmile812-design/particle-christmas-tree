@@ -1,3 +1,6 @@
 .DS_Store
 Thumbs.db
 *.log
+play-local.html
+local-music.js
+assets/audio/

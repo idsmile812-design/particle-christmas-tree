@@ -43,6 +43,7 @@
         colors: Object.assign({}, P.DEFAULT_CONFIG.colors, parsed.colors),
         particle: Object.assign({}, P.DEFAULT_CONFIG.particle, parsed.particle),
         scene: Object.assign({}, P.DEFAULT_CONFIG.scene, parsed.scene),
+        display: Object.assign({}, P.DEFAULT_CONFIG.display, parsed.display),
         animation: Object.assign({}, P.DEFAULT_CONFIG.animation, parsed.animation),
         gift: Object.assign({}, P.DEFAULT_CONFIG.gift, parsed.gift),
         photos: []
@@ -110,6 +111,7 @@
   }
 
   function applyUpdate(options) {
+    document.body.classList.toggle('crt-mode', !!(config.display && config.display.crt));
     engine.updateConfig(config, options);
     syncGiftOverlay();
   }
@@ -283,7 +285,8 @@
     ['chkCameraSway', () => config.animation.cameraSway, v => { config.animation.cameraSway = v; }],
     ['chkShowText', () => config.gift.showText, v => { config.gift.showText = v; }],
     ['chkUnwrapIntro', () => config.gift.unwrapIntro !== false, v => { config.gift.unwrapIntro = v; }],
-    ['chkAudioReactive', () => config.gift.audioReactive !== false, v => { config.gift.audioReactive = v; }]
+    ['chkAudioReactive', () => config.gift.audioReactive !== false, v => { config.gift.audioReactive = v; }],
+    ['chkCrtMode', () => config.display && config.display.crt, v => { config.display.crt = v; }]
   ];
   checkboxBindings.forEach(([id, , setter]) => {
     document.getElementById(id).addEventListener('change', e => {
@@ -708,6 +711,7 @@
 
   // Sync all UI controls with current config
   function syncControlsFromConfig() {
+    document.body.classList.toggle('crt-mode', !!(config.display && config.display.crt));
     document.querySelectorAll('.theme-card').forEach(c => {
       c.classList.toggle('active', c.dataset.themeId === config.theme);
     });

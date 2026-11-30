@@ -15,6 +15,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     config.animation.mode = 'rotate';
   }
   if (!config.animation.formation) config.animation.formation = 'gather';
+  if (!config.display) config.display = { crt: false };
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let rafId = null;
   let lastTime = performance.now();
@@ -1501,9 +1502,11 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     const rect = canvas.parentElement ? canvas.parentElement.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
     width = Math.max(1, Math.floor(rect.width || window.innerWidth));
     height = Math.max(1, Math.floor(rect.height || window.innerHeight));
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const crtEnabled = config.display && config.display.crt;
+    dpr = Math.min(window.devicePixelRatio || 1, 2) * (crtEnabled ? 0.42 : 1);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
+    canvas.style.imageRendering = crtEnabled ? 'pixelated' : 'auto';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
@@ -1602,7 +1605,9 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       prev.scene.treeShape !== config.scene.treeShape;
     const photosChanged = JSON.stringify(prev.photos) !== JSON.stringify(config.photos);
     const morphTextChanged = (prev.animation && prev.animation.morphText) !== (config.animation && config.animation.morphText);
+    const crtChanged = (prev.display && prev.display.crt) !== (config.display && config.display.crt);
 
+    if (crtChanged) resize();
     if (colorsChanged || opts.forceSprites) rebuildSprites();
     if (geomChanged || opts.forceGeometry) buildTreeGeometry();
     else {

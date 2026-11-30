@@ -39,6 +39,7 @@ window.LumiereExporter = (function () {
     const showText = gift.showText !== false;
     const unwrapIntro = gift.unwrapIntro !== false;
     const hasMusic = gift.music && gift.music !== 'none';
+    const crtEnabled = !!(config.display && config.display.crt);
 
     const engineSource = window.createParticleTreeEngine.toString();
     const audioSource = window.createMusicBox.toString();
@@ -86,6 +87,32 @@ window.LumiereExporter = (function () {
       cursor: grab;
     }
     canvas:active { cursor: grabbing; }
+    #stage::before,
+    #stage::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      display: none;
+      pointer-events: none;
+    }
+    body.crt-mode #treeCanvas {
+      filter: contrast(1.08) saturate(0.76) brightness(0.94) sepia(0.06);
+    }
+    body.crt-mode #stage::before {
+      display: block;
+      z-index: 2;
+      background: radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.2) 78%, rgba(0, 0, 0, 0.68) 112%);
+      box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.38);
+    }
+    body.crt-mode #stage::after {
+      display: block;
+      z-index: 3;
+      opacity: 0.68;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0, rgba(255, 255, 255, 0.028) 1px, transparent 1px, transparent 3px),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+      background-size: auto, 180px 180px;
+    }
 
     /* Gift Unwrap Intro Overlay */
     .unwrap-overlay {
@@ -314,7 +341,7 @@ window.LumiereExporter = (function () {
     }
   </style>
 </head>
-<body class="${unwrapIntro ? 'awaiting-unwrap' : ''}">
+<body class="${unwrapIntro ? 'awaiting-unwrap ' : ''}${crtEnabled ? 'crt-mode' : ''}">
   <div id="stage"><canvas id="treeCanvas"></canvas></div>
 
   ${unwrapIntro ? `<div class="unwrap-overlay" id="unwrapOverlay">
