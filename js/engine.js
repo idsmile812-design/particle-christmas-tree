@@ -883,30 +883,37 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     };
   }
 
-  function strokeFormationPath(points, color, lineWidth, alpha) {
-    if (points.length < 2 || alpha <= 0.005) return;
-    ctx.beginPath();
-    ctx.moveTo(points[0].x, points[0].y);
-    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
-    ctx.strokeStyle = rgba(color, alpha);
-    ctx.lineWidth = lineWidth;
-    ctx.stroke();
+  function drawGuideParticle(point, phase, fade, headBoost, intensity) {
+    const shimmer = 0.5 + 0.5 * Math.sin(elapsed * 3.4 + phase * 0.72);
+    const radius = Math.max(2.1, (2.2 + shimmer * 1.1 + headBoost * 2.2) * point.scale);
+    const role = phase % 9 === 0 ? 'star' : (phase % 3 === 0 ? 'secondary' : 'primary');
+    const shape = phase % 14 === 0 ? 'star' : 'glow';
+    const sprite = spriteCache[role + ':' + shape];
+    ctx.globalAlpha = fade * intensity * Math.min(1, 0.58 + shimmer * 0.32 + headBoost * 0.35);
+    ctx.drawImage(sprite, point.x - radius, point.y - radius, radius * 2, radius * 2);
   }
 
-  function drawSpiralGuideParticles(points, fade) {
+  function drawGuideParticles(points, fade, intensity = 1, phaseOffset = 0) {
     const last = Math.max(1, points.length - 1);
     for (let i = 0; i < points.length; i++) {
-      const point = points[i];
-      const shimmer = 0.5 + 0.5 * Math.sin(elapsed * 3.4 + i * 0.72);
       const headBoost = Math.pow(i / last, 10);
-      const radius = Math.max(2.1, (2.2 + shimmer * 1.1 + headBoost * 2.2) * point.scale);
-      const role = i % 9 === 0 ? 'star' : (i % 3 === 0 ? 'secondary' : 'primary');
-      const shape = i % 14 === 0 ? 'star' : 'glow';
-      const sprite = spriteCache[role + ':' + shape];
-      ctx.globalAlpha = fade * Math.min(1, 0.58 + shimmer * 0.32 + headBoost * 0.35);
-      ctx.drawImage(sprite, point.x - radius, point.y - radius, radius * 2, radius * 2);
+      drawGuideParticle(points[i], i + phaseOffset, fade, headBoost, intensity);
     }
     ctx.globalAlpha = 1;
+  }
+
+  function drawGuideSegment(start, end, count, fade, intensity = 1, phaseOffset = 0) {
+    if (!start || !end) return;
+    const points = [];
+    for (let i = 0; i <= count; i++) {
+      const t = i / count;
+      points.push({
+        x: start.x + (end.x - start.x) * t,
+        y: start.y + (end.y - start.y) * t,
+        scale: start.scale + (end.scale - start.scale) * t
+      });
+    }
+    drawGuideParticles(points, fade, intensity, phaseOffset);
   }
 
   function drawFormationHead(point, radius, alpha) {
@@ -938,7 +945,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         const point = project(Math.cos(angle) * radius, 210 - up * 420, Math.sin(angle) * radius, fov, camDist);
         if (point) points.push(point);
       }
-      drawSpiralGuideParticles(points, fade);
+      drawGuideParticles(points, fade);
       drawFormationHead(points[points.length - 1], 10, 0.85 * fade);
     } else if (mode === 'ring-stack') {
       const reveal = clamp01(progress / 0.52);
@@ -949,14 +956,13 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         const up = ring / 6;
         const radius = 175 * (1 - up) + 8;
         const points = [];
-        const steps = Math.max(2, Math.ceil(56 * local));
+        const steps = Math.max(2, Math.ceil(96 * local));
         for (let i = 0; i <= steps; i++) {
           const angle = (i / steps) * Math.PI * 2 * local - Math.PI / 2;
           const point = project(Math.cos(angle) * radius, 210 - up * 420, Math.sin(angle) * radius, fov, camDist);
           if (point) points.push(point);
         }
-        strokeFormationPath(points, config.colors.primary, 4.5, 0.1 * fade);
-        strokeFormationPath(points, config.colors.star, 1.05, 0.72 * fade);
+        drawGuideParticles(points, fade, 0.9, ring * 17);
         if (local < 1) head = points[points.length - 1];
       }
       drawFormationHead(head, 9, 0.8 * fade);
@@ -966,8 +972,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         project(0, 210, 0, fov, camDist),
         project(0, 210 - beamProgress * 420, 0, fov, camDist)
       ].filter(Boolean);
-      strokeFormationPath(beam, config.colors.primary, 8, 0.12 * fade);
-      strokeFormationPath(beam, config.colors.star, 1.4, 0.9 * fade);
+      drawGuideSegment(beam[0], beam[1], Math.max(2, Math.ceil(120 * beamProgress)), fade);
 
       for (let tier = 0; tier < 7; tier++) {
         const up = tier / 6;
@@ -980,8 +985,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
             project(0, 210 - up * 420, 0, fov, camDist),
             project(Math.cos(angle) * radius, 210 - up * 420, Math.sin(angle) * radius, fov, camDist)
           ].filter(Boolean);
-          strokeFormationPath(points, config.colors.primary, 3.5, 0.08 * fade);
-          strokeFormationPath(points, config.colors.star, 0.9, 0.42 * fade);
+          drawGuideSegment(points[0], points[1], Math.max(2, Math.ceil(18 * branchProgress)), fade, 0.68, tier * 11 + branch * 7);
         }
       }
       drawFormationHead(beam[beam.length - 1], 10, 0.9 * fade);
