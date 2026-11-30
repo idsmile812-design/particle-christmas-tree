@@ -158,6 +158,9 @@ body.preview-mode .stage-footer {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 24px);
   gap: 6px;
   padding: 6px 8px;
   border-radius: 999px;

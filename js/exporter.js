@@ -377,6 +377,7 @@ window.LumiereExporter = (function () {
       <button class="ctrl-btn" id="btnScatter" data-icon="sparkles" title="散开为星河或汇聚为圣诞树">散开星河</button>
       <button class="ctrl-btn" id="btnTextMorph" data-icon="typography" title="粒子变形成发光文字">粒子文字</button>
       <button class="ctrl-btn" id="btnReplay" data-icon="refresh" title="重播汇聚动画">重播</button>
+      <button class="ctrl-btn" id="btnFitView" data-icon="eye" title="恢复完整树体视图">全貌</button>
       ${hasMusic ? `<button class="ctrl-btn" id="btnMusic" data-icon="player-play" title="播放或暂停八音盒音乐">播放音乐</button>` : ''}
     </div>
     <div class="hint">拖拽旋转 · 滚轮缩放 · 点击绽放烟花 · 双击散开星河</div>
@@ -398,6 +399,7 @@ window.LumiereExporter = (function () {
       const btnScatter = document.getElementById('btnScatter');
       const btnTextMorph = document.getElementById('btnTextMorph');
       const btnReplay = document.getElementById('btnReplay');
+      const btnFitView = document.getElementById('btnFitView');
       const btnMusic = document.getElementById('btnMusic');
       const unwrapOverlay = document.getElementById('unwrapOverlay');
       const btnUnwrap = document.getElementById('btnUnwrap');
@@ -458,6 +460,10 @@ window.LumiereExporter = (function () {
       btnReplay.addEventListener('click', function () {
         engine.replayGather();
         syncMorphUI();
+      });
+
+      btnFitView.addEventListener('click', function () {
+        engine.fitView();
       });
 
       window.addEventListener('keydown', function (e) {

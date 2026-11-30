@@ -27,6 +27,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   let rotX = 0.14;
   let zoom = 1.0;
   let targetZoom = 1.0;
+  let viewFit = 1.0;
   let isDragging = false;
   let dragStartX = 0;
   let dragStartY = 0;
@@ -1237,7 +1238,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
 
     const minDim = Math.min(width, height);
     const fov = Math.max(460, minDim * 0.82);
-    const camDist = 660;
+    const camDist = 660 / viewFit;
 
     drawBackdrop(elapsed, dt);
     drawFormationGuide(formationMode, gatherProgress, fov, camDist);
@@ -1502,6 +1503,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     const rect = canvas.parentElement ? canvas.parentElement.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
     width = Math.max(1, Math.floor(rect.width || window.innerWidth));
     height = Math.max(1, Math.floor(rect.height || window.innerHeight));
+    viewFit = window.innerWidth <= 820 ? 1 : Math.max(1, Math.min(1.42, height / 650));
     const crtEnabled = config.display && config.display.crt;
     dpr = Math.min(window.devicePixelRatio || 1, 2) * (crtEnabled ? 0.32 : 1);
     canvas.width = Math.floor(width * dpr);
@@ -1654,6 +1656,11 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     return morphMode === 'scatter';
   }
 
+  function fitView() {
+    targetZoom = 1.0;
+    targetRotX = 0.14;
+  }
+
   function pulseBeat(amount) {
     beatPulse = Math.max(beatPulse, Math.min(1.2, amount || 0.75));
   }
@@ -1703,6 +1710,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     toggleScatter,
     toggleTextMorph,
     isScattered,
+    fitView,
     pulseBeat,
     spawnFirework
   };

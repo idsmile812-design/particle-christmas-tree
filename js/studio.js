@@ -431,6 +431,9 @@
     engine.replayGather();
     syncMorphUI();
   });
+  document.getElementById('stageFitBtn').addEventListener('click', () => {
+    engine.fitView();
+  });
   document.getElementById('btnAnimGather').addEventListener('click', () => {
     engine.replayGather();
     syncMorphUI();
