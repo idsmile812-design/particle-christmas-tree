@@ -1,4 +1,12 @@
 /* LumièreTree Studio - Dark Glassmorphism Creative UI */
+@font-face {
+  font-family: 'Lumiere Cormorant';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/cormorant-garamond-latin-600.woff2') format('woff2');
+}
+
 :root {
   --panel-w: 368px;
   --glass-bg: rgba(11, 16, 30, 0.72);

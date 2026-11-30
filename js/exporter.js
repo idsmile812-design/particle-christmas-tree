@@ -26,7 +26,7 @@ window.LumiereExporter = (function () {
     if (style === 'modern') {
       return "'SF Pro Display', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif";
     }
-    return "'Didot', 'Bodoni MT', 'Playfair Display', 'Songti SC', 'STSong', Georgia, serif";
+    return "'Lumiere Cormorant', 'Didot', 'Bodoni MT', 'Playfair Display', 'Songti SC', 'STSong', Georgia, serif";
   }
 
   function generateHTML(config) {
@@ -43,6 +43,8 @@ window.LumiereExporter = (function () {
     const engineSource = window.createParticleTreeEngine.toString();
     const audioSource = window.createMusicBox.toString();
     const iconSource = window.createLumiereIcons.toString();
+    const fontData = window.LumiereFont.data;
+    const fontLicense = window.LumiereFont.license;
     const configJson = safeJson(config);
     const titleFont = fontStack(gift.fontStyle);
 
@@ -53,6 +55,13 @@ window.LumiereExporter = (function () {
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>${titleText}${recipientText ? ' · To ' + recipientText : ''}</title>
   <style>
+    @font-face {
+      font-family: 'Lumiere Cormorant';
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url('${fontData}') format('woff2');
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
@@ -429,6 +438,7 @@ window.LumiereExporter = (function () {
       }
     })();
   </script>
+  <script type="text/plain" id="font-license">${fontLicense}</script>
 </body>
 </html>`;
   }

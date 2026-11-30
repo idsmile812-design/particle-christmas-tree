@@ -136,16 +136,27 @@ window.LumierePresets = (function () {
 
   const ANIMATION_MODES = [
     { id: 'rotate', label: '优雅环绕', icon: 'refresh' },
-    { id: 'gather', label: '星海汇聚', icon: 'sparkles' },
-    { id: 'spiral-rise', label: '螺旋描绘', icon: 'spiral' },
-    { id: 'ring-stack', label: '星环层叠', icon: 'ripple' },
-    { id: 'beam-grow', label: '光束生长', icon: 'star' },
     { id: 'breathe', label: '呼吸律动', icon: 'heart' },
     { id: 'wave', label: '光波流转', icon: 'ripple' },
     { id: 'vortex', label: '流光漩涡', icon: 'spiral' }
   ];
 
-  const FORMATION_MODES = ['gather', 'spiral-rise', 'ring-stack', 'beam-grow'];
+  const FORMATION_ANIMATION_MODES = [
+    { id: 'gather', label: '星海汇聚', icon: 'sparkles' },
+    { id: 'spiral-rise', label: '螺旋描绘', icon: 'spiral' },
+    { id: 'ring-stack', label: '星环层叠', icon: 'ripple' },
+    { id: 'beam-grow', label: '光束生长', icon: 'star' },
+    { id: 'orbit-weave', label: '星轨交织', icon: 'refresh' },
+    { id: 'star-rain', label: '星雨凝树', icon: 'meteor' },
+    { id: 'bloom-core', label: '星核绽放', icon: 'sparkles' }
+  ];
+
+  const FORMATION_MODES = FORMATION_ANIMATION_MODES.map(mode => mode.id);
+
+  const BACKGROUND_STYLES = [
+    { id: 'obsidian', label: '曜石星尘', icon: 'sparkles' },
+    { id: 'aurora', label: '极光夜幕', icon: 'rainbow' }
+  ];
 
   const MUSIC_TRACKS = [
     { id: 'jingle', label: '铃儿响叮当 (Jingle Bells)' },
@@ -181,6 +192,7 @@ window.LumierePresets = (function () {
       trail: 0.25
     },
     scene: {
+      backgroundStyle: 'obsidian',
       treeShape: 'layered',
       topperStyle: 'star',
       ribbon: true,
@@ -193,7 +205,8 @@ window.LumierePresets = (function () {
       fireworks: true
     },
     animation: {
-      mode: 'spiral-rise',
+      mode: 'rotate',
+      formation: 'spiral-rise',
       speed: 1.0,
       cameraSway: true,
       morphText: 'Merry Xmas'
@@ -222,7 +235,9 @@ window.LumierePresets = (function () {
     TREE_SHAPES,
     TOPPER_STYLES,
     ANIMATION_MODES,
+    FORMATION_ANIMATION_MODES,
     FORMATION_MODES,
+    BACKGROUND_STYLES,
     MUSIC_TRACKS,
     FONT_STYLES,
     DEFAULT_CONFIG,

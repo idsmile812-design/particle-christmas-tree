@@ -10,6 +10,11 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   let config = JSON.parse(JSON.stringify(initialConfig));
+  if (isFormationMode(config.animation.mode)) {
+    config.animation.formation = config.animation.mode;
+    config.animation.mode = 'rotate';
+  }
+  if (!config.animation.formation) config.animation.formation = 'gather';
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let rafId = null;
   let lastTime = performance.now();
@@ -45,6 +50,9 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   let groundParticles = [];
   let snowParticles = [];
   let bgStars = [];
+  let obsidianDust = [];
+  let obsidianFlares = [];
+  let obsidianBokeh = [];
   let shootingStars = [];
   let fireworks = [];
   let photoCards = [];
@@ -105,13 +113,17 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   }
 
   function isStagedFormation(mode) {
-    return mode === 'spiral-rise' || mode === 'ring-stack' || mode === 'beam-grow';
+    return mode === 'spiral-rise' || mode === 'ring-stack' || mode === 'beam-grow' ||
+      mode === 'orbit-weave' || mode === 'star-rain' || mode === 'bloom-core';
   }
 
   function formationDuration(mode) {
     if (mode === 'spiral-rise') return 4.8;
     if (mode === 'ring-stack') return 4.5;
     if (mode === 'beam-grow') return 4.4;
+    if (mode === 'orbit-weave') return 5.0;
+    if (mode === 'star-rain') return 4.6;
+    if (mode === 'bloom-core') return 4.6;
     return 1 / 0.42;
   }
 
@@ -146,6 +158,15 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       g.beginPath();
       g.arc(half, half, half - 1, 0, Math.PI * 2);
       g.fill();
+    } else if (shape === 'soft-bokeh') {
+      const grad = g.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0, 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',0.18)');
+      grad.addColorStop(0.42, 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',0.14)');
+      grad.addColorStop(0.72, 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',0.07)');
+      grad.addColorStop(0.9, 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',0.025)');
+      grad.addColorStop(1, edge);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, size, size);
     } else if (shape === 'star') {
       const grad = g.createRadialGradient(half, half, 0, half, half, half * 0.72);
       grad.addColorStop(0, core);
@@ -244,9 +265,11 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       secondary: config.colors.secondary,
       accent: config.colors.accent,
       star: config.colors.star,
-      white: '#ffffff'
+      white: '#ffffff',
+      silver: '#c9d4e2',
+      ice: '#dceeff'
     };
-    const shapes = ['glow', 'star', 'bokeh', 'diamond', 'snowflake', 'heart'];
+    const shapes = ['glow', 'star', 'bokeh', 'soft-bokeh', 'diamond', 'snowflake', 'heart'];
     Object.keys(palette).forEach(role => {
       shapes.forEach(shape => {
         spriteCache[role + ':' + shape] = makeSprite(palette[role], shape);
@@ -378,6 +401,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       const sz = sDist * Math.sin(sPhi) * Math.sin(sTheta);
 
       treeParticles.push({
+        index: i,
         tx: x, ty: y, tz: z,
         sx: sx, sy: sy, sz: sz,
         mx: sx, my: sy, mz: sz,
@@ -486,6 +510,44 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         size: 0.6 + Math.random() * 1.8,
         phase: Math.random() * Math.PI * 2,
         speed: 0.8 + Math.random() * 2.2
+      });
+    }
+
+    obsidianDust = [];
+    for (let i = 0; i < 230; i++) {
+      const depth = 0.35 + Math.random() * 0.65;
+      obsidianDust.push({
+        x: Math.random(),
+        y: Math.random(),
+        vy: 0.006 + Math.random() * 0.012,
+        depth: depth,
+        size: 0.45 + Math.random() * 0.95,
+        sway: 0.002 + Math.random() * 0.006,
+        swayFreq: 0.12 + Math.random() * 0.28,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    obsidianFlares = [];
+    for (let i = 0; i < 20; i++) {
+      obsidianFlares.push({
+        x: Math.random(),
+        y: Math.random() * 0.86,
+        size: 3.5 + Math.random() * 5.5,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.45 + Math.random() * 1.1,
+        drift: 0.001 + Math.random() * 0.003
+      });
+    }
+    obsidianBokeh = [];
+    for (let i = 0; i < 14; i++) {
+      obsidianBokeh.push({
+        x: Math.random(),
+        y: Math.random(),
+        size: 18 + Math.random() * 34,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.08 + Math.random() * 0.18,
+        alpha: 0.05 + Math.random() * 0.13,
+        depth: 0.5 + Math.random() * 0.5
       });
     }
 
@@ -627,16 +689,59 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     };
   }
 
-  function drawBackdrop(t) {
+  function drawObsidianParticles(t, dt) {
+    for (let i = 0; i < obsidianBokeh.length; i++) {
+      const b = obsidianBokeh[i];
+      const x = (b.x + Math.sin(t * b.speed + b.phase) * 0.025) * width;
+      const y = (b.y + Math.cos(t * b.speed * 0.7 + b.phase) * 0.018) * height;
+      const radius = b.size * b.depth * (0.92 + Math.sin(t * 0.3 + b.phase) * 0.08);
+      const alpha = b.alpha * (0.65 + 0.35 * Math.sin(t * 0.45 + b.phase));
+      const sprite = spriteCache['silver:soft-bokeh'];
+      ctx.globalAlpha = Math.max(0.02, alpha);
+      ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
+    }
+
+    for (let i = 0; i < obsidianFlares.length; i++) {
+      const f = obsidianFlares[i];
+      const wave = 0.5 + 0.5 * Math.sin(t * f.speed + f.phase) * Math.sin(t * f.speed * 0.37 + f.phase * 1.3);
+      const breath = wave * wave;
+      const x = (f.x + Math.sin(t * 0.16 + f.phase) * f.drift) * width;
+      const y = f.y * height;
+      const radius = f.size * (0.75 + breath * 0.45);
+      const sprite = spriteCache[i % 3 === 0 ? 'ice:star' : 'white:star'];
+      ctx.globalAlpha = 0.06 + breath * 0.34;
+      ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
+    }
+
+    for (let i = 0; i < obsidianDust.length; i++) {
+      const d = obsidianDust[i];
+      d.y += d.vy * dt;
+      if (d.y > 1.04) {
+        d.y = -0.04;
+        d.x = Math.random();
+      }
+      const x = (d.x + Math.sin(t * d.swayFreq + d.phase) * d.sway) * width;
+      const y = d.y * height;
+      const radius = Math.max(0.35, d.size * d.depth);
+      const shimmer = 0.7 + 0.3 * Math.sin(t * 0.4 + d.phase);
+      const sprite = spriteCache[d.depth > 0.82 ? 'ice:glow' : 'silver:glow'];
+      ctx.globalAlpha = (0.1 + d.depth * 0.24) * shimmer;
+      ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawBackdrop(t, dt) {
+    const obsidian = config.scene.backgroundStyle === 'obsidian';
     const trail = Math.max(0, Math.min(0.85, config.particle.trail || 0));
     if (trail > 0.02) {
       ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = rgba(config.colors.bgTop, 1 - trail * 0.78);
+      ctx.fillStyle = obsidian ? 'rgba(5,7,12,' + (1 - trail * 0.78) + ')' : rgba(config.colors.bgTop, 1 - trail * 0.78);
       ctx.fillRect(0, 0, width, height);
     } else {
       const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, config.colors.bgTop);
-      bgGrad.addColorStop(1, config.colors.bgBottom);
+      bgGrad.addColorStop(0, obsidian ? '#080b12' : config.colors.bgTop);
+      bgGrad.addColorStop(1, obsidian ? '#010205' : config.colors.bgBottom);
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
@@ -645,18 +750,20 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     // Subtle radial ambient glow behind the tree
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const cx = width * 0.5;
-    const cy = height * 0.52;
-    const ambR = Math.min(width, height) * 0.52;
-    const amb = ctx.createRadialGradient(cx, cy, 0, cx, cy, ambR);
-    amb.addColorStop(0, rgba(config.colors.primary, 0.09));
-    amb.addColorStop(0.5, rgba(config.colors.secondary, 0.035));
-    amb.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = amb;
-    ctx.fillRect(0, 0, width, height);
+    if (!obsidian) {
+      const cx = width * 0.5;
+      const cy = height * 0.52;
+      const ambR = Math.min(width, height) * 0.52;
+      const amb = ctx.createRadialGradient(cx, cy, 0, cx, cy, ambR);
+      amb.addColorStop(0, rgba(config.colors.primary, 0.09));
+      amb.addColorStop(0.5, rgba(config.colors.secondary, 0.035));
+      amb.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = amb;
+      ctx.fillRect(0, 0, width, height);
+    }
 
     // Aurora Borealis Curtains
-    if (config.scene.aurora) {
+    if (config.scene.aurora && !obsidian) {
       for (let i = 0; i < 2; i++) {
         const ax = width * (0.3 + i * 0.4) + Math.sin(t * 0.25 + i * 2) * width * 0.12;
         const ay = height * (0.22 + i * 0.08) + Math.cos(t * 0.2 + i) * 35;
@@ -671,26 +778,30 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       }
     }
 
-    // Background distant starfield
-    for (let i = 0; i < bgStars.length; i++) {
-      const s = bgStars[i];
-      const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
-      ctx.fillStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.arc(s.x * width, s.y * height, s.size, 0, Math.PI * 2);
-      ctx.fill();
+    if (obsidian) {
+      drawObsidianParticles(t, dt);
+    } else {
+      // Background distant starfield
+      for (let i = 0; i < bgStars.length; i++) {
+        const s = bgStars[i];
+        const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+        ctx.fillStyle = 'rgba(255,255,255,' + alpha.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(s.x * width, s.y * height, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
 
   function drawStarTopper(t, fov, camDist, morphFactor, textFactor) {
     if (!config.scene.starTopper) return;
-    const stagedVisibility = isStagedFormation(config.animation.mode)
+    const stagedVisibility = isStagedFormation(config.animation.formation)
       ? easeFormation(clamp01((gatherProgress - 0.78) / 0.22))
       : 1;
     const visibility = Math.max(0, 1 - textFactor * 1.4) * stagedVisibility;
     if (visibility <= 0.02) return;
-    const apexY = -222 - (isStagedFormation(config.animation.mode) ? 0 : morphFactor * 120);
+    const apexY = -222 - (isStagedFormation(config.animation.formation) ? 0 : morphFactor * 120);
     const p = project(0, apexY, 0, fov, camDist);
     if (!p) return;
 
@@ -850,6 +961,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     let startAt;
     let span;
     let sx;
+    let sy = y;
     let sz;
 
     if (mode === 'spiral-rise') {
@@ -866,6 +978,27 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       span = 0.32;
       sx = Math.cos(angle) * radius;
       sz = Math.sin(angle) * radius;
+    } else if (mode === 'orbit-weave') {
+      const lane = pt.index % 3;
+      const angle = up * Math.PI * 2 * 3 + lane * Math.PI * 2 / 3;
+      const radius = 210 * (0.45 + (1 - up) * 0.55);
+      startAt = 0.3 + up * 0.3;
+      span = 0.4;
+      sx = Math.cos(angle) * radius;
+      sy = Math.sin(angle) * 95 + (lane - 1) * 35;
+      sz = Math.sin(angle) * radius;
+    } else if (mode === 'star-rain') {
+      startAt = 0.18 + (1 - up) * 0.36;
+      span = 0.38;
+      sx = pt.tx * 1.35 + Math.sin(pt.phase) * 80;
+      sy = pt.ty - 460;
+      sz = pt.tz * 1.35;
+    } else if (mode === 'bloom-core') {
+      startAt = 0.24 + up * 0.26;
+      span = 0.44;
+      sx = Math.cos(pt.phase) * 8;
+      sy = 30 + Math.sin(pt.phase * 1.7) * 8;
+      sz = Math.sin(pt.phase) * 8;
     } else {
       startAt = 0.27 + up * 0.36;
       span = 0.37;
@@ -877,7 +1010,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     const eased = easeFormation(local);
     return {
       x: sx * (1 - eased) + pt.tx * eased,
-      y: y * (1 - eased) + pt.ty * eased,
+      y: sy * (1 - eased) + pt.ty * eased,
       z: sz * (1 - eased) + pt.tz * eased,
       alpha: local <= 0 ? 0 : clamp01(local * 3)
     };
@@ -966,7 +1099,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         if (local < 1) head = points[points.length - 1];
       }
       drawFormationHead(head, 9, 0.8 * fade);
-    } else {
+    } else if (mode === 'beam-grow') {
       const beamProgress = clamp01(progress / 0.42);
       const beam = [
         project(0, 210, 0, fov, camDist),
@@ -989,6 +1122,62 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         }
       }
       drawFormationHead(beam[beam.length - 1], 10, 0.9 * fade);
+    } else if (mode === 'orbit-weave') {
+      const reveal = clamp01(progress / 0.58);
+      let head = null;
+      for (let lane = 0; lane < 3; lane++) {
+        const local = clamp01(reveal * 1.25 - lane * 0.12);
+        if (local <= 0) continue;
+        const points = [];
+        const tilt = lane * Math.PI / 3;
+        const steps = Math.max(2, Math.ceil(120 * local));
+        for (let i = 0; i <= steps; i++) {
+          const angle = (i / steps) * Math.PI * 2 * local;
+          const x0 = Math.cos(angle) * 210;
+          const z0 = Math.sin(angle) * 210;
+          const x = x0 * Math.cos(tilt) - z0 * Math.sin(tilt);
+          const z = x0 * Math.sin(tilt) + z0 * Math.cos(tilt);
+          const y = Math.sin(angle) * 122 + (lane - 1) * 18;
+          const point = project(x, y, z, fov, camDist);
+          if (point) points.push(point);
+        }
+        drawGuideParticles(points, fade, 0.82, lane * 31);
+        if (local < 1) head = points[points.length - 1];
+      }
+      drawFormationHead(head, 10, 0.85 * fade);
+    } else if (mode === 'star-rain') {
+      const reveal = clamp01(progress / 0.68);
+      let head = null;
+      for (let drop = 0; drop < 18; drop++) {
+        const local = clamp01(reveal * 1.3 - (drop % 6) * 0.09);
+        if (local <= 0 || local >= 1) continue;
+        const angle = drop * 2.3999632;
+        const radius = 60 + (drop % 5) * 32;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const headY = -430 + local * 680;
+        const start = project(x, headY - 90, z, fov, camDist);
+        const end = project(x, headY, z, fov, camDist);
+        drawGuideSegment(start, end, 7, fade, 0.72, drop * 13);
+        head = end;
+      }
+      drawFormationHead(head, 9, 0.75 * fade);
+    } else if (mode === 'bloom-core') {
+      const expansion = clamp01(progress / 0.58);
+      for (let shell = 0; shell < 4; shell++) {
+        const local = clamp01(expansion * 1.35 - shell * 0.18);
+        if (local <= 0) continue;
+        const radius = local * (90 + shell * 55);
+        const points = [];
+        for (let i = 0; i <= 72; i++) {
+          const angle = (i / 72) * Math.PI * 2;
+          const point = project(Math.cos(angle) * radius, 30 + Math.sin(angle) * radius * 0.32, Math.sin(angle) * radius, fov, camDist);
+          if (point) points.push(point);
+        }
+        drawGuideParticles(points, fade * (1 - local * 0.55), 0.75, shell * 19);
+      }
+      const core = project(0, 30, 0, fov, camDist);
+      drawFormationHead(core, 12 + progress * 12, 0.85 * fade);
     }
     ctx.restore();
   }
@@ -999,6 +1188,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     elapsed += dt;
 
     const animMode = config.animation.mode || 'rotate';
+    const formationMode = config.animation.formation || 'gather';
     const speed = config.animation.speed != null ? config.animation.speed : 1.0;
 
     // Decay audio-reactive beat pulse
@@ -1026,10 +1216,10 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
 
     // Formation timing stays independent from the ambient rotation speed.
     if (gatherProgress < 1) {
-      gatherProgress = Math.min(1, gatherProgress + dt / formationDuration(animMode));
+      gatherProgress = Math.min(1, gatherProgress + dt / formationDuration(formationMode));
     }
-    const stagedForming = isStagedFormation(animMode) && gatherProgress < 1 && morphMode === 'tree';
-    const easeGather = isStagedFormation(animMode)
+    const stagedForming = isStagedFormation(formationMode) && gatherProgress < 1 && morphMode === 'tree';
+    const easeGather = isStagedFormation(formationMode)
       ? easeFormation(gatherProgress)
       : 1 - Math.pow(1 - gatherProgress, 3);
 
@@ -1040,7 +1230,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     textMorphProgress += (targetText - textMorphProgress) * Math.min(1, dt * 3.6);
     const morphFactor = Math.max(scatterProgress, 1 - easeGather);
     const textFactor = textMorphProgress;
-    const formationDecorFade = isStagedFormation(animMode)
+    const formationDecorFade = isStagedFormation(formationMode)
       ? easeFormation(clamp01((gatherProgress - 0.68) / 0.32))
       : 1;
 
@@ -1048,8 +1238,8 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     const fov = Math.max(460, minDim * 0.82);
     const camDist = 660;
 
-    drawBackdrop(elapsed);
-    drawFormationGuide(animMode, gatherProgress, fov, camDist);
+    drawBackdrop(elapsed, dt);
+    drawFormationGuide(formationMode, gatherProgress, fov, camDist);
 
     const drawList = [];
     const sizeBase = config.particle.size || 1.0;
@@ -1087,7 +1277,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       let pz;
       let formationAlpha = 1;
       if (stagedForming) {
-        const formed = getParticleFormation(pt, animMode, gatherProgress);
+        const formed = getParticleFormation(pt, formationMode, gatherProgress);
         px = formed.x;
         py = formed.y;
         pz = formed.z;
@@ -1205,7 +1395,8 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
 
     // 5. 3D Snowfall
     if (config.scene.snow) {
-      for (let i = 0; i < snowParticles.length; i++) {
+      const visibleSnowCount = config.scene.backgroundStyle === 'obsidian' ? 48 : snowParticles.length;
+      for (let i = 0; i < visibleSnowCount; i++) {
         const sn = snowParticles[i];
         sn.y += sn.vy * dt * (0.6 + speed * 0.4);
         if (sn.y > 410) {
@@ -1398,6 +1589,10 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   function updateConfig(nextConfig, options) {
     const prev = config;
     config = JSON.parse(JSON.stringify(nextConfig));
+    if (isFormationMode(config.animation.mode)) {
+      config.animation.formation = config.animation.mode;
+      config.animation.mode = 'rotate';
+    }
     const opts = options || {};
 
     const colorsChanged = JSON.stringify(prev.colors) !== JSON.stringify(config.colors);
@@ -1415,7 +1610,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       if (morphTextChanged) buildTextTargets(config.animation && config.animation.morphText);
     }
 
-    if (opts.replayGather || (prev.animation.mode !== config.animation.mode && isFormationMode(config.animation.mode))) {
+    if (opts.replayGather || (prev.animation.formation !== config.animation.formation && isFormationMode(config.animation.formation))) {
       replayGather();
     }
   }
@@ -1462,7 +1657,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     resize();
     rebuildSprites();
     buildTreeGeometry();
-    if (isFormationMode(config.animation.mode)) {
+    if (isFormationMode(config.animation.formation)) {
       gatherProgress = reducedMotion ? 1 : 0;
     }
     window.addEventListener('resize', resize);

@@ -17,6 +17,17 @@
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
+  function normalizeAnimationConfig(cfg) {
+    if (P.FORMATION_MODES.includes(cfg.animation.mode)) {
+      cfg.animation.formation = cfg.animation.mode;
+      cfg.animation.mode = 'rotate';
+    }
+    if (!P.FORMATION_MODES.includes(cfg.animation.formation)) {
+      cfg.animation.formation = P.DEFAULT_CONFIG.animation.formation;
+    }
+    return cfg;
+  }
+
   function decodeConfigHash(hashStr) {
     try {
       const match = String(hashStr || '').match(/cfg=([A-Za-z0-9_-]+)/);
@@ -27,7 +38,7 @@
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const parsed = JSON.parse(new TextDecoder().decode(bytes));
-      return {
+      return normalizeAnimationConfig({
         theme: parsed.theme || P.DEFAULT_CONFIG.theme,
         colors: Object.assign({}, P.DEFAULT_CONFIG.colors, parsed.colors),
         particle: Object.assign({}, P.DEFAULT_CONFIG.particle, parsed.particle),
@@ -35,7 +46,7 @@
         animation: Object.assign({}, P.DEFAULT_CONFIG.animation, parsed.animation),
         gift: Object.assign({}, P.DEFAULT_CONFIG.gift, parsed.gift),
         photos: []
-      };
+      });
     } catch {
       return null;
     }
@@ -72,7 +83,7 @@
     if (style === 'modern') {
       return "'SF Pro Display', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif";
     }
-    return "'Didot', 'Bodoni MT', 'Playfair Display', 'Songti SC', 'STSong', Georgia, serif";
+    return "'Lumiere Cormorant', 'Didot', 'Bodoni MT', 'Playfair Display', 'Songti SC', 'STSong', Georgia, serif";
   }
 
   // Update WYSIWYG gift text overlay
@@ -152,6 +163,12 @@
     });
   }
 
+  buildPills('backgroundStyleGrid', P.BACKGROUND_STYLES, id => {
+    config.scene.backgroundStyle = id;
+    syncControlsFromConfig();
+    applyUpdate();
+  });
+
   buildPills('particleStyleGrid', P.PARTICLE_STYLES, id => {
     config.particle.style = id;
     syncControlsFromConfig();
@@ -170,10 +187,16 @@
     applyUpdate();
   });
 
+  buildPills('formationModeGrid', P.FORMATION_ANIMATION_MODES, id => {
+    config.animation.formation = id;
+    syncControlsFromConfig();
+    applyUpdate({ replayGather: true });
+  });
+
   buildPills('animModeGrid', P.ANIMATION_MODES, id => {
     config.animation.mode = id;
     syncControlsFromConfig();
-    applyUpdate({ replayGather: P.FORMATION_MODES.includes(id) });
+    applyUpdate();
   });
 
   // Populate Selects
@@ -602,6 +625,7 @@
     const shape = P.TREE_SHAPES[Math.floor(Math.random() * P.TREE_SHAPES.length)].id;
     const topper = P.TOPPER_STYLES[Math.floor(Math.random() * P.TOPPER_STYLES.length)].id;
     const anim = P.ANIMATION_MODES[Math.floor(Math.random() * P.ANIMATION_MODES.length)].id;
+    const formation = P.FORMATION_ANIMATION_MODES[Math.floor(Math.random() * P.FORMATION_ANIMATION_MODES.length)].id;
 
     config.theme = theme.id;
     config.colors = {
@@ -618,6 +642,7 @@
     config.scene.treeShape = shape;
     config.scene.topperStyle = topper;
     config.animation.mode = anim;
+    config.animation.formation = formation;
     syncControlsFromConfig();
     applyUpdate({ forceSprites: true, forceGeometry: true, replayGather: true });
     showToast('已切换灵感风格：' + theme.name);
@@ -669,7 +694,7 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
-        config = Object.assign(P.cloneConfig(P.DEFAULT_CONFIG), parsed);
+        config = normalizeAnimationConfig(Object.assign(P.cloneConfig(P.DEFAULT_CONFIG), parsed));
         syncControlsFromConfig();
         applyUpdate({ forceSprites: true, forceGeometry: true, replayGather: true });
         showToast('预设配置已导入');
@@ -689,6 +714,9 @@
     colorMap.forEach(([id, key]) => {
       document.getElementById(id).value = config.colors[key];
     });
+    document.querySelectorAll('#backgroundStyleGrid .opt-pill').forEach(b => {
+      b.classList.toggle('active', b.dataset.val === (config.scene.backgroundStyle || 'obsidian'));
+    });
     document.querySelectorAll('#particleStyleGrid .opt-pill').forEach(b => {
       b.classList.toggle('active', b.dataset.val === config.particle.style);
     });
@@ -697,6 +725,9 @@
     });
     document.querySelectorAll('#topperStyleGrid .opt-pill').forEach(b => {
       b.classList.toggle('active', b.dataset.val === (config.scene.topperStyle || 'star'));
+    });
+    document.querySelectorAll('#formationModeGrid .opt-pill').forEach(b => {
+      b.classList.toggle('active', b.dataset.val === config.animation.formation);
     });
     document.querySelectorAll('#animModeGrid .opt-pill').forEach(b => {
       b.classList.toggle('active', b.dataset.val === config.animation.mode);
