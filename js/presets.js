@@ -205,7 +205,8 @@ window.LumierePresets = (function () {
       fireworks: true
     },
     display: {
-      crt: false
+      crt: false,
+      scanlines: false
     },
     animation: {
       mode: 'rotate',

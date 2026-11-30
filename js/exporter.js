@@ -40,6 +40,7 @@ window.LumiereExporter = (function () {
     const unwrapIntro = gift.unwrapIntro !== false;
     const hasMusic = gift.music && gift.music !== 'none';
     const crtEnabled = !!(config.display && config.display.crt);
+    const scanlinesEnabled = !!(config.display && config.display.scanlines);
 
     const engineSource = window.createParticleTreeEngine.toString();
     const audioSource = window.createMusicBox.toString();
@@ -96,21 +97,31 @@ window.LumiereExporter = (function () {
       pointer-events: none;
     }
     body.crt-mode #treeCanvas {
-      filter: contrast(1.08) saturate(0.76) brightness(0.94) sepia(0.06);
+      filter: contrast(1.18) saturate(0.62) brightness(0.88) sepia(0.14);
     }
     body.crt-mode #stage::before {
       display: block;
       z-index: 2;
-      background: radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.2) 78%, rgba(0, 0, 0, 0.68) 112%);
-      box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.38);
+      background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.28) 70%, rgba(0, 0, 0, 0.8) 112%);
+      box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.55);
     }
     body.crt-mode #stage::after {
       display: block;
       z-index: 3;
-      opacity: 0.68;
+      opacity: 0.82;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+    body.scanlines-mode #stage::after {
+      display: block;
+      z-index: 3;
+      opacity: 0.9;
+      background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.32) 0, rgba(0, 0, 0, 0.32) 1px, rgba(255, 255, 255, 0.045) 1px, rgba(255, 255, 255, 0.045) 2px, transparent 2px, transparent 4px);
+    }
+    body.crt-mode.scanlines-mode #stage::after {
       background-image:
-        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0, rgba(255, 255, 255, 0.028) 1px, transparent 1px, transparent 3px),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.32) 0, rgba(0, 0, 0, 0.32) 1px, rgba(255, 255, 255, 0.045) 1px, rgba(255, 255, 255, 0.045) 2px, transparent 2px, transparent 4px),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
       background-size: auto, 180px 180px;
     }
 
@@ -341,7 +352,7 @@ window.LumiereExporter = (function () {
     }
   </style>
 </head>
-<body class="${unwrapIntro ? 'awaiting-unwrap ' : ''}${crtEnabled ? 'crt-mode' : ''}">
+<body class="${unwrapIntro ? 'awaiting-unwrap ' : ''}${crtEnabled ? 'crt-mode ' : ''}${scanlinesEnabled ? 'scanlines-mode' : ''}">
   <div id="stage"><canvas id="treeCanvas"></canvas></div>
 
   ${unwrapIntro ? `<div class="unwrap-overlay" id="unwrapOverlay">

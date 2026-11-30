@@ -112,6 +112,7 @@
 
   function applyUpdate(options) {
     document.body.classList.toggle('crt-mode', !!(config.display && config.display.crt));
+    document.body.classList.toggle('scanlines-mode', !!(config.display && config.display.scanlines));
     engine.updateConfig(config, options);
     syncGiftOverlay();
   }
@@ -286,7 +287,8 @@
     ['chkShowText', () => config.gift.showText, v => { config.gift.showText = v; }],
     ['chkUnwrapIntro', () => config.gift.unwrapIntro !== false, v => { config.gift.unwrapIntro = v; }],
     ['chkAudioReactive', () => config.gift.audioReactive !== false, v => { config.gift.audioReactive = v; }],
-    ['chkCrtMode', () => config.display && config.display.crt, v => { config.display.crt = v; }]
+    ['chkCrtMode', () => config.display && config.display.crt, v => { config.display.crt = v; }],
+    ['chkScanlines', () => config.display && config.display.scanlines, v => { config.display.scanlines = v; }]
   ];
   checkboxBindings.forEach(([id, , setter]) => {
     document.getElementById(id).addEventListener('change', e => {
@@ -712,6 +714,7 @@
   // Sync all UI controls with current config
   function syncControlsFromConfig() {
     document.body.classList.toggle('crt-mode', !!(config.display && config.display.crt));
+    document.body.classList.toggle('scanlines-mode', !!(config.display && config.display.scanlines));
     document.querySelectorAll('.theme-card').forEach(c => {
       c.classList.toggle('active', c.dataset.themeId === config.theme);
     });
