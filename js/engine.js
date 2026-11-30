@@ -893,6 +893,46 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     ctx.stroke();
   }
 
+  function fillFormationRibbon(points, fade) {
+    if (points.length < 2) return;
+    const edges = points.map((point, index) => {
+      const previous = points[Math.max(0, index - 1)];
+      const next = points[Math.min(points.length - 1, index + 1)];
+      const dx = next.x - previous.x;
+      const dy = next.y - previous.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const halfWidth = Math.max(3.2, 7.2 * point.scale);
+      const nx = -dy / length;
+      const ny = dx / length;
+      return {
+        leftX: point.x + nx * halfWidth,
+        leftY: point.y + ny * halfWidth,
+        rightX: point.x - nx * halfWidth,
+        rightY: point.y - ny * halfWidth
+      };
+    });
+
+    for (let i = 1; i < points.length; i++) {
+      const a = edges[i - 1];
+      const b = edges[i];
+      const sheen = ctx.createLinearGradient(a.leftX, a.leftY, a.rightX, a.rightY);
+      sheen.addColorStop(0, rgba(config.colors.primary, 0.08 * fade));
+      sheen.addColorStop(0.2, rgba(config.colors.primary, 0.42 * fade));
+      sheen.addColorStop(0.43, rgba(config.colors.star, 0.55 * fade));
+      sheen.addColorStop(0.53, rgba('#ffffff', 0.68 * fade));
+      sheen.addColorStop(0.68, rgba(config.colors.secondary, 0.42 * fade));
+      sheen.addColorStop(1, rgba(config.colors.primary, 0.07 * fade));
+      ctx.fillStyle = sheen;
+      ctx.beginPath();
+      ctx.moveTo(a.leftX, a.leftY);
+      ctx.lineTo(b.leftX, b.leftY);
+      ctx.lineTo(b.rightX, b.rightY);
+      ctx.lineTo(a.rightX, a.rightY);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
   function drawFormationHead(point, radius, alpha) {
     if (!point || alpha <= 0.005) return;
     const sprite = spriteCache['star:star'] || spriteCache['star:glow'];
@@ -922,9 +962,9 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         const point = project(Math.cos(angle) * radius, 210 - up * 420, Math.sin(angle) * radius, fov, camDist);
         if (point) points.push(point);
       }
-      strokeFormationPath(points, config.colors.primary, 5, 0.13 * fade);
-      strokeFormationPath(points, config.colors.star, 1.25, 0.9 * fade);
-      drawFormationHead(points[points.length - 1], 11, 0.9 * fade);
+      strokeFormationPath(points, config.colors.primary, 18, 0.1 * fade);
+      fillFormationRibbon(points, fade);
+      drawFormationHead(points[points.length - 1], 14, 0.9 * fade);
     } else if (mode === 'ring-stack') {
       const reveal = clamp01(progress / 0.52);
       let head = null;
