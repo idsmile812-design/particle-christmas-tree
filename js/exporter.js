@@ -48,6 +48,13 @@ window.LumiereExporter = (function () {
     const fontData = window.LumiereFont.data;
     const fontLicense = window.LumiereFont.license;
     const tvStyles = window.LumiereTvStyles;
+    const giftControls = `<div class="gift-controls stage-pill">
+      <button class="ctrl-btn pill-btn" id="btnScatter" data-icon="sparkles" title="散开为星河或汇聚为圣诞树">散开星河</button>
+      <button class="ctrl-btn pill-btn" id="btnTextMorph" data-icon="typography" title="粒子变形成发光文字">粒子文字</button>
+      <button class="ctrl-btn pill-btn" id="btnReplay" data-icon="refresh" title="重播汇聚动画">重播</button>
+      <button class="ctrl-btn pill-btn" id="btnFitView" data-icon="eye" title="恢复完整树体视图">全貌</button>
+      ${hasMusic ? `<button class="ctrl-btn pill-btn" id="btnMusic" data-icon="player-play" title="播放或暂停八音盒音乐">播放音乐</button>` : ''}
+    </div>`;
     const configJson = safeJson(config);
     const titleFont = fontStack(gift.fontStyle);
 
@@ -341,13 +348,7 @@ window.LumiereExporter = (function () {
 
   <footer class="gift-footer">
     ${showText && senderText ? `<div class="gift-from">From ${senderText}</div>` : ''}
-    <div class="gift-controls">
-      <button class="ctrl-btn" id="btnScatter" data-icon="sparkles" title="散开为星河或汇聚为圣诞树">散开星河</button>
-      <button class="ctrl-btn" id="btnTextMorph" data-icon="typography" title="粒子变形成发光文字">粒子文字</button>
-      <button class="ctrl-btn" id="btnReplay" data-icon="refresh" title="重播汇聚动画">重播</button>
-      <button class="ctrl-btn" id="btnFitView" data-icon="eye" title="恢复完整树体视图">全貌</button>
-      ${hasMusic ? `<button class="ctrl-btn" id="btnMusic" data-icon="player-play" title="播放或暂停八音盒音乐">播放音乐</button>` : ''}
-    </div>
+    ${crtEnabled ? '' : giftControls}
     <div class="hint">拖拽旋转 · 滚轮缩放 · 点击绽放烟花 · 双击散开星河</div>
   </footer>
       </div>
@@ -358,6 +359,7 @@ window.LumiereExporter = (function () {
         <div class="tv-speaker"></div>
         <div class="tv-led"></div>
       </div>
+      <div class="tv-controls" aria-label="电视功能控制">${crtEnabled ? giftControls : ''}</div>
       <span class="tv-foot tv-foot-left" aria-hidden="true"></span>
       <span class="tv-foot tv-foot-right" aria-hidden="true"></span>
     </div>

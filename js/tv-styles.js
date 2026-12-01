@@ -38,7 +38,7 @@ body.crt-mode .tv-set {
   width: min(900px, calc(100vw - var(--panel-w, 0px) - 56px));
   height: min(660px, calc(100vh - 86px));
   display: flex;
-  padding: 24px 20px 30px;
+  padding: 24px 20px 68px;
   border: 1px solid #5b554c;
   border-radius: 34px 34px 28px 28px;
   background: linear-gradient(145deg, #4b4740 0%, #2c2b29 38%, #17191b 100%);
@@ -89,6 +89,48 @@ body.crt-mode.scanlines-mode .tv-screen::after {
     repeating-linear-gradient(0deg, rgba(0,0,0,0.32) 0, rgba(0,0,0,0.32) 1px, rgba(255,255,255,0.045) 1px, rgba(255,255,255,0.045) 2px, transparent 2px, transparent 4px),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
   background-size: auto, 180px 180px;
+}
+.tv-controls { display: none; }
+body.crt-mode .tv-controls {
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  bottom: 14px;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: auto;
+}
+.tv-controls .stage-pill {
+  gap: 8px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.tv-controls .pill-btn {
+  padding: 7px 11px;
+  border: 1px solid #08090a;
+  border-radius: 6px;
+  background: linear-gradient(#343634, #202220);
+  color: #b7b4aa;
+  font-size: 11px;
+  text-shadow: 0 1px 1px #000;
+  box-shadow: 0 4px 0 #08090a, inset 0 1px 0 rgba(255,255,255,0.1);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+.tv-controls .pill-btn:hover {
+  transform: translateY(0);
+  background: #3b3e3a;
+}
+.tv-controls .pill-btn.active {
+  transform: translateY(3px);
+  background: #242622;
+  color: #e5cf84;
+  box-shadow: 0 1px 0 #08090a, inset 0 1px 3px rgba(0,0,0,0.65);
 }
 body.crt-mode .tv-hardware {
   display: flex;
@@ -160,7 +202,7 @@ body.crt-mode .tv-foot {
     width: calc(100vw - 20px);
     height: 38vh;
     min-height: 290px;
-    padding: 12px 10px 16px;
+    padding: 12px 10px 62px;
     border-radius: 22px;
     transform: translateX(-50%);
   }
@@ -181,6 +223,10 @@ body.crt-mode .tv-foot {
   .tv-speaker { width: 20px; min-height: 45px; margin-top: 14px; }
   .tv-led { width: 4px; height: 4px; }
   body.crt-mode .tv-foot { width: 58px; height: 15px; bottom: -13px; }
+  body.crt-mode .tv-controls { left: 18px; right: 18px; bottom: 10px; }
+  .tv-controls .stage-pill { gap: 5px; }
+  .tv-controls .pill-btn { padding: 5px 7px; font-size: 9px; }
+  .tv-controls .pill-btn .ui-icon { width: 12px; height: 12px; }
   .tv-screen .stage-footer, .tv-screen .gift-footer { bottom: 12px; }
   .tv-screen .gift-overlay, .tv-screen .gift-header { top: 16px; }
 }

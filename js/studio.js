@@ -110,9 +110,22 @@
     fromEl.style.display = (g.showText && g.sender) ? '' : 'none';
   }
 
-  function applyUpdate(options) {
-    document.body.classList.toggle('crt-mode', !!(config.display && config.display.crt));
+  function syncDisplayMode() {
+    const crt = !!(config.display && config.display.crt);
+    document.body.classList.toggle('crt-mode', crt);
     document.body.classList.toggle('scanlines-mode', !!(config.display && config.display.scanlines));
+    const pill = document.querySelector('.stage-pill');
+    const controls = document.getElementById('tvControls');
+    const footer = document.querySelector('.stage-footer');
+    if (crt && pill.parentElement !== controls) {
+      controls.appendChild(pill);
+    } else if (!crt && pill.parentElement !== footer) {
+      footer.insertBefore(pill, footer.querySelector('.stage-hint'));
+    }
+  }
+
+  function applyUpdate(options) {
+    syncDisplayMode();
     engine.updateConfig(config, options);
     syncGiftOverlay();
   }
@@ -719,8 +732,7 @@
 
   // Sync all UI controls with current config
   function syncControlsFromConfig() {
-    document.body.classList.toggle('crt-mode', !!(config.display && config.display.crt));
-    document.body.classList.toggle('scanlines-mode', !!(config.display && config.display.scanlines));
+    syncDisplayMode();
     document.querySelectorAll('.theme-card').forEach(c => {
       c.classList.toggle('active', c.dataset.themeId === config.theme);
     });
