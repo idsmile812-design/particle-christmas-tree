@@ -47,6 +47,7 @@ window.LumiereExporter = (function () {
     const iconSource = window.createLumiereIcons.toString();
     const fontData = window.LumiereFont.data;
     const fontLicense = window.LumiereFont.license;
+    const tvStyles = window.LumiereTvStyles;
     const configJson = safeJson(config);
     const titleFont = fontStack(gift.fontStyle);
 
@@ -88,43 +89,6 @@ window.LumiereExporter = (function () {
       cursor: grab;
     }
     canvas:active { cursor: grabbing; }
-    #stage::before,
-    #stage::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      display: none;
-      pointer-events: none;
-    }
-    body.crt-mode #treeCanvas {
-      filter: contrast(1.18) saturate(0.62) brightness(0.88) sepia(0.14);
-    }
-    body.crt-mode #stage::before {
-      display: block;
-      z-index: 2;
-      background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.28) 70%, rgba(0, 0, 0, 0.8) 112%);
-      box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.55);
-    }
-    body.crt-mode #stage::after {
-      display: block;
-      z-index: 3;
-      opacity: 0.82;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
-      background-size: 180px 180px;
-    }
-    body.scanlines-mode #stage::after {
-      display: block;
-      z-index: 3;
-      opacity: 0.9;
-      background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.32) 0, rgba(0, 0, 0, 0.32) 1px, rgba(255, 255, 255, 0.045) 1px, rgba(255, 255, 255, 0.045) 2px, transparent 2px, transparent 4px);
-    }
-    body.crt-mode.scanlines-mode #stage::after {
-      background-image:
-        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.32) 0, rgba(0, 0, 0, 0.32) 1px, rgba(255, 255, 255, 0.045) 1px, rgba(255, 255, 255, 0.045) 2px, transparent 2px, transparent 4px),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
-      background-size: auto, 180px 180px;
-    }
-
     /* Gift Unwrap Intro Overlay */
     .unwrap-overlay {
       position: fixed;
@@ -350,10 +314,14 @@ window.LumiereExporter = (function () {
       from { opacity: 0; transform: translateY(-14px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    ${tvStyles}
   </style>
 </head>
 <body class="${unwrapIntro ? 'awaiting-unwrap ' : ''}${crtEnabled ? 'crt-mode ' : ''}${scanlinesEnabled ? 'scanlines-mode' : ''}">
-  <div id="stage"><canvas id="treeCanvas"></canvas></div>
+  <div id="stage">
+    <div class="tv-set">
+      <div class="tv-screen">
+        <canvas id="treeCanvas"></canvas>
 
   ${unwrapIntro ? `<div class="unwrap-overlay" id="unwrapOverlay">
     <div class="unwrap-card">
@@ -382,6 +350,18 @@ window.LumiereExporter = (function () {
     </div>
     <div class="hint">拖拽旋转 · 滚轮缩放 · 点击绽放烟花 · 双击散开星河</div>
   </footer>
+      </div>
+      <div class="tv-hardware" aria-hidden="true">
+        <div class="tv-brand">LUMIÈRE</div>
+        <div class="tv-knob"></div>
+        <div class="tv-knob tv-knob-small"></div>
+        <div class="tv-speaker"></div>
+        <div class="tv-led"></div>
+      </div>
+      <span class="tv-foot tv-foot-left" aria-hidden="true"></span>
+      <span class="tv-foot tv-foot-right" aria-hidden="true"></span>
+    </div>
+  </div>
 
   <script>
     const CONFIG = ${configJson};

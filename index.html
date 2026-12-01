@@ -8,39 +8,53 @@
   <link rel="stylesheet" href="css/studio.css" />
 </head>
 <body>
-  <!-- Full-bleed 3D Canvas Stage -->
+  <!-- Full-bleed 3D Canvas Stage / CRT Television -->
   <div id="stageWrap">
-    <canvas id="treeCanvas"></canvas>
-  </div>
+    <div class="tv-set" id="tvSet">
+      <div class="tv-screen" id="tvScreen">
+        <canvas id="treeCanvas"></canvas>
 
-  <!-- Live WYSIWYG Gift Greeting Header -->
-  <header class="gift-overlay" id="giftOverlay">
-    <div class="gift-to" id="previewTo">TO · 亲爱的你</div>
-    <h1 class="gift-title" id="previewTitle">Merry Christmas</h1>
-    <p class="gift-subtitle" id="previewSubtitle">愿星河璀璨，岁岁平安，圣诞快乐</p>
-  </header>
+        <!-- Live WYSIWYG Gift Greeting Header -->
+        <header class="gift-overlay" id="giftOverlay">
+          <div class="gift-to" id="previewTo">TO · 亲爱的你</div>
+          <h1 class="gift-title" id="previewTitle">Merry Christmas</h1>
+          <p class="gift-subtitle" id="previewSubtitle">愿星河璀璨，岁岁平安，圣诞快乐</p>
+        </header>
 
-  <!-- Floating Bottom Stage Controls -->
-  <div class="stage-footer">
-    <div class="gift-from" id="previewFrom">From 圣诞老人</div>
-    <div class="stage-pill">
-      <button class="pill-btn" id="stageScatterBtn" data-icon="sparkles">散开星河</button>
-      <button class="pill-btn" id="stageTextBtn" data-icon="typography">粒子文字</button>
-      <button class="pill-btn" id="stageReplayBtn" data-icon="refresh">重播成型</button>
-      <button class="pill-btn" id="stageFitBtn" data-icon="eye">全貌</button>
-      <button class="pill-btn" id="stageMusicBtn" data-icon="player-play">试听音乐盒</button>
-    </div>
-    <div class="stage-hint">拖拽旋转 · 滚轮缩放 · 点击绽放烟花 · 双击散开星河</div>
-  </div>
+        <!-- Floating Bottom Stage Controls -->
+        <div class="stage-footer">
+          <div class="gift-from" id="previewFrom">From 圣诞老人</div>
+          <div class="stage-pill">
+            <button class="pill-btn" id="stageScatterBtn" data-icon="sparkles">散开星河</button>
+            <button class="pill-btn" id="stageTextBtn" data-icon="typography">粒子文字</button>
+            <button class="pill-btn" id="stageReplayBtn" data-icon="refresh">重播成型</button>
+            <button class="pill-btn" id="stageFitBtn" data-icon="eye">全貌</button>
+            <button class="pill-btn" id="stageMusicBtn" data-icon="player-play">试听音乐盒</button>
+          </div>
+          <div class="stage-hint">拖拽旋转 · 滚轮缩放 · 点击绽放烟花 · 双击散开星河</div>
+        </div>
 
-  <!-- Gift Unwrap Preview Overlay (used in Preview Mode & Shared Links) -->
-  <div class="unwrap-overlay" id="studioUnwrapOverlay">
-    <div class="unwrap-card">
-      <div class="unwrap-icon" data-icon="gift"></div>
-      <div class="unwrap-to" id="unwrapTo">TO · 亲爱的你</div>
-      <div class="unwrap-heading">你收到一份圣诞惊喜</div>
-      <div class="unwrap-desc" id="unwrapDesc">来自 圣诞老人 的专属星河圣诞树</div>
-      <button class="unwrap-btn" id="btnStudioUnwrap" data-icon="sparkles">点击开启礼物</button>
+        <!-- Gift Unwrap Preview Overlay (used in Preview Mode & Shared Links) -->
+        <div class="unwrap-overlay" id="studioUnwrapOverlay">
+          <div class="unwrap-card">
+            <div class="unwrap-icon" data-icon="gift"></div>
+            <div class="unwrap-to" id="unwrapTo">TO · 亲爱的你</div>
+            <div class="unwrap-heading">你收到一份圣诞惊喜</div>
+            <div class="unwrap-desc" id="unwrapDesc">来自 圣诞老人 的专属星河圣诞树</div>
+            <button class="unwrap-btn" id="btnStudioUnwrap" data-icon="sparkles">点击开启礼物</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tv-hardware" aria-hidden="true">
+        <div class="tv-brand">LUMIÈRE</div>
+        <div class="tv-knob"></div>
+        <div class="tv-knob tv-knob-small"></div>
+        <div class="tv-speaker"></div>
+        <div class="tv-led"></div>
+      </div>
+      <span class="tv-foot tv-foot-left" aria-hidden="true"></span>
+      <span class="tv-foot tv-foot-right" aria-hidden="true"></span>
     </div>
   </div>
 
@@ -289,6 +303,7 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="js/tv-styles.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/presets.js"></script>
   <script src="js/audio.js"></script>

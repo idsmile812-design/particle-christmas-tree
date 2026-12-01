@@ -488,6 +488,7 @@
   const reopenBtn = document.getElementById('reopenPanelBtn');
   document.getElementById('btnCollapse').addEventListener('click', () => {
     document.body.classList.add('panel-hidden');
+    requestAnimationFrame(() => engine.resize());
   });
   document.getElementById('btnPreviewGift').addEventListener('click', () => {
     document.body.classList.add('preview-mode');
@@ -499,11 +500,13 @@
       syncMorphUI();
       showToast('正在预览圣诞礼物效果，点击右上角可返回编辑');
     }
+    requestAnimationFrame(() => engine.resize());
   });
   reopenBtn.addEventListener('click', () => {
     studioUnwrap.classList.remove('active', 'closing');
     document.body.classList.remove('panel-hidden', 'preview-mode');
     Icons.set(reopenBtn, 'palette', '返回编辑');
+    requestAnimationFrame(() => engine.resize());
   });
 
   // Save High-Res Poster PNG (Canvas + Glowing Greeting Text)
