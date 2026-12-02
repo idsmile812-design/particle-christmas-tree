@@ -16,6 +16,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   }
   if (!config.animation.formation) config.animation.formation = 'gather';
   if (!config.display) config.display = { crt: false };
+  if (!config.interaction) config.interaction = { zoomMorph: false };
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let rafId = null;
   let lastTime = performance.now();
@@ -615,6 +616,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
 
   function syncPhotos() {
     const photos = Array.isArray(config.photos) ? config.photos : [];
+    const borderColors = ['#fffaf0', '#f0e68c', '#e6e6fa', '#ffb6c1', '#98fb98', '#87cefa', '#ffdab9'];
     photoCards = photos.map((src, idx) => {
       if (!loadedImages.has(src)) {
         const img = new Image();
@@ -629,7 +631,10 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         angle: angle,
         radius: radius,
         y: y,
-        phase: idx * 1.4
+        phase: idx * 1.4,
+        borderColor: borderColors[idx % borderColors.length],
+        scale: 0.86 + (idx % 3) * 0.14,
+        turnSpeed: 0.36 + (idx % 2) * 0.12
       };
     });
   }
@@ -932,21 +937,25 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     ctx.globalCompositeOperation = 'source-over';
     for (let i = 0; i < projected.length; i++) {
       const item = projected[i];
-      const w = 64 * item.p.scale;
-      const h = 76 * item.p.scale;
-      if (w < 8) continue;
+      const turn = Math.sin(t * item.card.turnSpeed + item.card.phase) * 0.65;
+      const facing = Math.cos(turn);
+      const isBack = facing < 0;
+      const widthScale = Math.max(0.28, Math.abs(facing));
+      const w = 64 * item.p.scale * item.card.scale * widthScale;
+      const h = 76 * item.p.scale * item.card.scale;
+      if (w < 6) continue;
       const alpha = Math.max(0.25, Math.min(0.95, 1 - (item.p.z + 200) / 900));
       ctx.save();
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = alpha * (isBack ? 0.78 : 1);
       ctx.translate(item.p.x, item.p.y);
       ctx.rotate(Math.sin(t * 0.8 + item.card.phase) * 0.08);
 
-      // Polaroid white card frame with subtle glow
-      ctx.fillStyle = 'rgba(255,252,245,0.95)';
+      ctx.fillStyle = item.card.borderColor;
       ctx.shadowColor = rgba(config.colors.secondary, 0.5);
       ctx.shadowBlur = 12;
       ctx.fillRect(-w / 2, -h / 2, w, h);
       ctx.shadowBlur = 0;
+      if (isBack) ctx.scale(-1, 1);
 
       const pad = w * 0.08;
       const imgW = w - pad * 2;
@@ -1543,10 +1552,17 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     isDragging = false;
   }
 
+  function syncZoomFormation() {
+    if (!config.interaction.zoomMorph) return;
+    setMorphMode('tree');
+    gatherProgress = clamp01((targetZoom - 0.55) / (2.1 - 0.55));
+  }
+
   function onWheel(e) {
     e.preventDefault();
     const delta = e.deltaY > 0 ? -0.08 : 0.08;
     targetZoom = Math.max(0.55, Math.min(2.1, targetZoom + delta));
+    syncZoomFormation();
   }
 
   function onTouchStart(e) {
@@ -1571,6 +1587,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
         targetZoom = Math.max(0.55, Math.min(2.1, targetZoom * (d / pinchDist)));
       }
       pinchDist = d;
+      syncZoomFormation();
     } else if (e.touches.length === 1) {
       onPointerMove({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY });
     }
@@ -1608,7 +1625,13 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     const photosChanged = JSON.stringify(prev.photos) !== JSON.stringify(config.photos);
     const morphTextChanged = (prev.animation && prev.animation.morphText) !== (config.animation && config.animation.morphText);
     const crtChanged = (prev.display && prev.display.crt) !== (config.display && config.display.crt);
+    const zoomMorphChanged = (prev.interaction && prev.interaction.zoomMorph) !== (config.interaction && config.interaction.zoomMorph);
 
+    if (zoomMorphChanged) {
+      targetZoom = 1;
+      setMorphMode('tree');
+      gatherProgress = 1;
+    }
     if (crtChanged) resize();
     if (colorsChanged || opts.forceSprites) rebuildSprites();
     if (geomChanged || opts.forceGeometry) buildTreeGeometry();
@@ -1659,6 +1682,14 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   function fitView() {
     targetZoom = 1.0;
     targetRotX = 0.14;
+    if (config.interaction.zoomMorph) {
+      setMorphMode('tree');
+      gatherProgress = 1;
+    }
+  }
+
+  function rotateBy(amount) {
+    rotY += amount || 0;
   }
 
   function pulseBeat(amount) {
@@ -1711,6 +1742,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     toggleTextMorph,
     isScattered,
     fitView,
+    rotateBy,
     pulseBeat,
     spawnFirework
   };

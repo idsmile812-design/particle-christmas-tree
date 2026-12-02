@@ -59,6 +59,11 @@
     </div>
   </div>
 
+  <div class="gesture-panel" id="gesturePanel" hidden>
+    <video id="gestureVideo" playsinline muted autoplay></video>
+    <span id="gestureStatus">手势控制未开启</span>
+  </div>
+
   <!-- Reopen Studio Button (shown in Preview or Collapsed mode) -->
   <button class="reopen-btn" id="reopenPanelBtn" data-icon="palette">返回编辑</button>
 
@@ -216,6 +221,10 @@
             <span class="toggle-label" data-icon="movie">显像管粗扫描线</span>
             <span class="switch"><input type="checkbox" id="chkScanlines" /><span class="switch-track"></span></span>
           </label>
+          <label class="toggle-row">
+            <span class="toggle-label" data-icon="refresh">缩放聚散（滚轮 / 双指）</span>
+            <span class="switch"><input type="checkbox" id="chkZoomMorph" /><span class="switch-track"></span></span>
+          </label>
         </div>
 
         <div class="section-label">粒子文字变形 (3D Text Morph)</div>
@@ -229,6 +238,11 @@
           <button class="opt-pill" id="btnAnimGather" data-icon="refresh">重播成型动画</button>
           <button class="opt-pill" id="btnAnimScatter" data-icon="sparkles">切换散开/汇聚</button>
           <button class="opt-pill" id="btnAnimText" data-icon="typography" style="grid-column:span 2;">切换 3D 粒子文字变形</button>
+        </div>
+
+        <div class="section-label">在线手势控制（可选）</div>
+        <div class="pill-grid">
+          <button class="opt-pill" id="btnGesture" data-icon="eye" style="grid-column:span 2;">开启手势控制</button>
         </div>
       </section>
 

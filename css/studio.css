@@ -618,6 +618,36 @@ input[type="range"] {
 }
 .btn-sec:hover { background: var(--surface-hover); }
 
+.gesture-panel {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 60;
+  width: 156px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(7, 12, 22, 0.78);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+}
+.gesture-panel[hidden] { display: none; }
+.gesture-panel video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+#gestureStatus {
+  display: block;
+  padding: 7px 9px;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.45;
+  text-align: center;
+}
+
 /* Toast Notification */
 .toast {
   position: fixed;

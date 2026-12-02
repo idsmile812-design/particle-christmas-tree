@@ -204,6 +204,9 @@ window.LumierePresets = (function () {
       aurora: true,
       fireworks: true
     },
+    interaction: {
+      zoomMorph: false
+    },
     display: {
       crt: false,
       scanlines: false

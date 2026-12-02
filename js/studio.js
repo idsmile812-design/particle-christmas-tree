@@ -44,6 +44,7 @@
         particle: Object.assign({}, P.DEFAULT_CONFIG.particle, parsed.particle),
         scene: Object.assign({}, P.DEFAULT_CONFIG.scene, parsed.scene),
         display: Object.assign({}, P.DEFAULT_CONFIG.display, parsed.display),
+        interaction: Object.assign({}, P.DEFAULT_CONFIG.interaction, parsed.interaction),
         animation: Object.assign({}, P.DEFAULT_CONFIG.animation, parsed.animation),
         gift: Object.assign({}, P.DEFAULT_CONFIG.gift, parsed.gift),
         photos: []
@@ -301,7 +302,8 @@
     ['chkUnwrapIntro', () => config.gift.unwrapIntro !== false, v => { config.gift.unwrapIntro = v; }],
     ['chkAudioReactive', () => config.gift.audioReactive !== false, v => { config.gift.audioReactive = v; }],
     ['chkCrtMode', () => config.display && config.display.crt, v => { config.display.crt = v; }],
-    ['chkScanlines', () => config.display && config.display.scanlines, v => { config.display.scanlines = v; }]
+    ['chkScanlines', () => config.display && config.display.scanlines, v => { config.display.scanlines = v; }],
+    ['chkZoomMorph', () => config.interaction && config.interaction.zoomMorph, v => { config.interaction.zoomMorph = v; }]
   ];
   checkboxBindings.forEach(([id, , setter]) => {
     document.getElementById(id).addEventListener('change', e => {
@@ -728,6 +730,64 @@
     };
     reader.readAsText(file);
     jsonInput.value = '';
+  });
+
+  const btnGesture = document.getElementById('btnGesture');
+  const gesturePanel = document.getElementById('gesturePanel');
+  const gestureVideo = document.getElementById('gestureVideo');
+  const gestureStatus = document.getElementById('gestureStatus');
+  let gestureController = null;
+  let gestureStarting = false;
+
+  function loadGestureScript() {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'js/gestures.js';
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  btnGesture.addEventListener('click', async () => {
+    if (gestureController) {
+      gestureController.stop();
+      gestureController = null;
+      gesturePanel.hidden = true;
+      Icons.set(btnGesture, 'eye', '开启手势控制');
+      return;
+    }
+    if (gestureStarting) return;
+    gestureStarting = true;
+    btnGesture.disabled = true;
+    gestureStatus.textContent = '正在准备手势控制…';
+    try {
+      await loadGestureScript();
+      gestureController = window.createGestureController({
+        video: gestureVideo,
+        onGesture: action => {
+          if (action === 'scatter') engine.setMorphMode('scatter');
+          if (action === 'gather') engine.replayGather();
+          syncMorphUI();
+        },
+        onMove: speed => engine.rotateBy(speed),
+        onStatus: text => { gestureStatus.textContent = text; }
+      });
+      await gestureController.start();
+      gesturePanel.hidden = false;
+      Icons.set(btnGesture, 'eye', '关闭手势控制');
+    } catch {
+      gestureController = null;
+      gesturePanel.hidden = true;
+      showToast('手势加载失败，请检查网络和摄像头权限');
+    } finally {
+      gestureStarting = false;
+      btnGesture.disabled = false;
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (gestureController) gestureController.stop();
   });
 
   // Sync all UI controls with current config
