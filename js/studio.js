@@ -59,7 +59,7 @@
   let config = sharedConfig || P.cloneConfig(P.DEFAULT_CONFIG);
 
   const canvas = document.getElementById('treeCanvas');
-  const engine = window.createParticleTreeEngine(canvas, config);
+  const engine = window.createParticleTreeEngine(canvas, config, { onPhoto: openPhotoLightbox });
   const music = window.createMusicBox();
   music.onBeat(intensity => {
     if (config.gift && config.gift.audioReactive !== false) {
@@ -77,6 +77,33 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
   }
+
+  const photoLightbox = document.getElementById('photoLightbox');
+  const photoLightboxImage = document.getElementById('photoLightboxImage');
+  const photoLightboxClose = document.getElementById('photoLightboxClose');
+  let photoReturnFocus = null;
+
+  function openPhotoLightbox(src) {
+    photoReturnFocus = document.activeElement;
+    photoLightboxImage.src = src;
+    photoLightbox.hidden = false;
+    photoLightboxClose.focus();
+  }
+
+  function closePhotoLightbox() {
+    if (photoLightbox.hidden) return;
+    photoLightbox.hidden = true;
+    photoLightboxImage.removeAttribute('src');
+    if (photoReturnFocus && photoReturnFocus.isConnected && typeof photoReturnFocus.focus === 'function') {
+      photoReturnFocus.focus();
+    }
+    photoReturnFocus = null;
+  }
+
+  photoLightboxClose.addEventListener('click', closePhotoLightbox);
+  photoLightbox.addEventListener('click', e => {
+    if (e.target === photoLightbox) closePhotoLightbox();
+  });
 
   function fontStack(style) {
     if (style === 'romantic') {
@@ -125,7 +152,79 @@
     }
   }
 
+  const directorScenes = [
+    { theme: 'frozen', formation: 'spiral-rise', title: '冰雪螺旋描绘', subtitle: 'Frozen · Spiral Rise', duration: 5.8 },
+    { theme: 'classic', formation: 'ring-stack', title: '金绿星环层叠', subtitle: 'Classic · Ring Stack', duration: 5.5 },
+    { theme: 'sakura', formation: 'beam-grow', title: '樱花光束生长', subtitle: 'Sakura · Beam Grow', duration: 5.4 },
+    { theme: 'frozen', formation: 'orbit-weave', title: '冰雪星轨交织', subtitle: 'Frozen · Orbit Weave', duration: 6 },
+    { theme: 'champagne', formation: 'star-rain', title: '香槟星雨凝树', subtitle: 'Champagne · Star Rain', duration: 5.6 },
+    { theme: 'frozen', formation: 'bloom-core', title: '冰雪星核绽放', subtitle: 'Frozen · Bloom Core', duration: 5.6 }
+  ];
+  const directorCard = document.getElementById('directorCard');
+  const directorProgress = document.getElementById('directorProgress');
+  let directorTimer = null;
+  let directorRunning = false;
+
+  function stopDirector(silent) {
+    if (directorTimer) clearTimeout(directorTimer);
+    directorTimer = null;
+    directorRunning = false;
+    directorCard.hidden = true;
+    directorProgress.classList.remove('running');
+    document.body.classList.remove('director-mode');
+    requestAnimationFrame(() => engine.resize());
+    if (!silent) showToast('导演巡演已停止');
+  }
+
+  function playDirectorScene(index) {
+    if (!directorRunning) return;
+    if (index >= directorScenes.length) {
+      stopDirector(true);
+      showToast('六幕光影巡演完成');
+      return;
+    }
+    const scene = directorScenes[index];
+    const theme = P.THEMES[scene.theme];
+    config.theme = theme.id;
+    config.colors = {
+      primary: theme.primary,
+      secondary: theme.secondary,
+      accent: theme.accent,
+      star: theme.star,
+      bgTop: theme.bgTop,
+      bgBottom: theme.bgBottom,
+      auroraA: theme.auroraA,
+      auroraB: theme.auroraB
+    };
+    config.animation.formation = scene.formation;
+    document.getElementById('directorTitle').textContent = scene.title;
+    document.getElementById('directorSubtitle').textContent = scene.subtitle;
+    document.getElementById('directorStep').textContent = String(index + 1).padStart(2, '0') + ' / ' + String(directorScenes.length).padStart(2, '0');
+    directorCard.style.setProperty('--scene-duration', scene.duration + 's');
+    directorProgress.classList.remove('running');
+    void directorProgress.offsetWidth;
+    directorProgress.classList.add('running');
+    syncControlsFromConfig();
+    applyUpdate({ forceSprites: true, replayGather: true, director: true });
+    directorTimer = setTimeout(() => playDirectorScene(index + 1), scene.duration * 1000);
+  }
+
+  function startDirector() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      showToast('系统已开启减少动态效果，请手动选择喜欢的成型动画');
+      return;
+    }
+    stopDirector(true);
+    closePhotoLightbox();
+    document.body.classList.remove('panel-hidden', 'preview-mode');
+    document.body.classList.add('director-mode');
+    directorCard.hidden = false;
+    directorRunning = true;
+    playDirectorScene(0);
+  }
+
   function applyUpdate(options) {
+    if (!options || !options.director) stopDirector(true);
     syncDisplayMode();
     engine.updateConfig(config, options);
     syncGiftOverlay();
@@ -405,6 +504,9 @@
     if (files.length) showToast('已添加环绕记忆相框（导出 HTML 时自动内嵌）');
   });
 
+  document.getElementById('btnDirector').addEventListener('click', startDirector);
+  document.getElementById('btnDirectorStop').addEventListener('click', () => stopDirector(false));
+
   // Stage & Animation Controls
   const stageScatterBtn = document.getElementById('stageScatterBtn');
   const stageTextBtn = document.getElementById('stageTextBtn');
@@ -459,6 +561,12 @@
   });
 
   window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (!photoLightbox.hidden) closePhotoLightbox();
+      else if (directorRunning) stopDirector(false);
+      return;
+    }
+    if (!photoLightbox.hidden) return;
     if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       e.preventDefault();
       engine.toggleScatter();
@@ -506,6 +614,7 @@
     requestAnimationFrame(() => engine.resize());
   });
   document.getElementById('btnPreviewGift').addEventListener('click', () => {
+    stopDirector(true);
     document.body.classList.add('preview-mode');
     Icons.set(reopenBtn, 'palette', '返回编辑');
     if (config.gift.unwrapIntro !== false) {
@@ -518,6 +627,7 @@
     requestAnimationFrame(() => engine.resize());
   });
   reopenBtn.addEventListener('click', () => {
+    stopDirector(true);
     studioUnwrap.classList.remove('active', 'closing');
     document.body.classList.remove('panel-hidden', 'preview-mode');
     Icons.set(reopenBtn, 'palette', '返回编辑');

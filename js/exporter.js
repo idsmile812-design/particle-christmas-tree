@@ -321,6 +321,47 @@ window.LumiereExporter = (function () {
       from { opacity: 0; transform: translateY(-14px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    .photo-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 64px 24px 32px;
+      background: rgba(2, 5, 11, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .photo-lightbox[hidden] { display: none; }
+    .photo-lightbox img {
+      display: block;
+      max-width: min(86vw, 780px);
+      max-height: 74vh;
+      object-fit: contain;
+      border: 10px solid #fffaf0;
+      border-bottom-width: 28px;
+      border-radius: 3px;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.65);
+    }
+    .photo-lightbox p { color: rgba(255,255,255,0.55); font-size: 11px; letter-spacing: 2px; }
+    .photo-lightbox-close {
+      position: absolute;
+      top: 22px;
+      right: 24px;
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 50%;
+      background: rgba(255,255,255,0.07);
+      color: #fff;
+      cursor: pointer;
+    }
+    .photo-lightbox-close .ui-icon { width: 18px; height: 18px; }
     ${tvStyles}
   </style>
 </head>
@@ -349,7 +390,7 @@ window.LumiereExporter = (function () {
   <footer class="gift-footer">
     ${showText && senderText ? `<div class="gift-from">From ${senderText}</div>` : ''}
     ${crtEnabled ? '' : giftControls}
-    <div class="hint">拖拽旋转 · 滚轮缩放 · 点击绽放烟花 · 双击散开星河</div>
+    <div class="hint">拖拽旋转 · 滚轮缩放 · 点击烟花 / 照片放大 · 双击散开星河</div>
   </footer>
       </div>
       <div class="tv-hardware" aria-hidden="true">
@@ -364,6 +405,11 @@ window.LumiereExporter = (function () {
       <span class="tv-foot tv-foot-right" aria-hidden="true"></span>
     </div>
   </div>
+  <div class="photo-lightbox" id="photoLightbox" role="dialog" aria-modal="true" aria-label="查看圣诞记忆照片" hidden>
+    <button class="photo-lightbox-close" id="photoLightboxClose" data-icon="x" aria-label="关闭照片"></button>
+    <img id="photoLightboxImage" alt="圣诞记忆照片" />
+    <p>这一瞬，值得被星光记住</p>
+  </div>
 
   <script>
     const CONFIG = ${configJson};
@@ -375,8 +421,25 @@ window.LumiereExporter = (function () {
       const Icons = createLumiereIcons();
       Icons.render();
       const canvas = document.getElementById('treeCanvas');
-      const engine = createParticleTreeEngine(canvas, CONFIG);
+      const engine = createParticleTreeEngine(canvas, CONFIG, {
+        onPhoto: function (src) {
+          document.getElementById('photoLightboxImage').src = src;
+          document.getElementById('photoLightbox').hidden = false;
+          document.getElementById('photoLightboxClose').focus();
+        }
+      });
       engine.start();
+
+      const photoLightbox = document.getElementById('photoLightbox');
+      const photoLightboxClose = document.getElementById('photoLightboxClose');
+      function closePhotoLightbox() {
+        photoLightbox.hidden = true;
+        document.getElementById('photoLightboxImage').removeAttribute('src');
+      }
+      photoLightboxClose.addEventListener('click', closePhotoLightbox);
+      photoLightbox.addEventListener('click', function (e) {
+        if (e.target === photoLightbox) closePhotoLightbox();
+      });
 
       const btnScatter = document.getElementById('btnScatter');
       const btnTextMorph = document.getElementById('btnTextMorph');
@@ -449,6 +512,11 @@ window.LumiereExporter = (function () {
       });
 
       window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          closePhotoLightbox();
+          return;
+        }
+        if (!photoLightbox.hidden) return;
         if (e.code === 'Space') {
           e.preventDefault();
           engine.toggleScatter();

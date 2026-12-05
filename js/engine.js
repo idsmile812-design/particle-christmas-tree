@@ -3,7 +3,8 @@
  * Self-contained, zero-dependency, high-DPI Canvas2D + Additive Bloom 3D engine.
  * Designed to run identically in the Studio and in exported standalone HTML gifts.
  */
-window.createParticleTreeEngine = function createParticleTreeEngine(canvas, initialConfig) {
+window.createParticleTreeEngine = function createParticleTreeEngine(canvas, initialConfig, callbacks) {
+  const onPhoto = callbacks && typeof callbacks.onPhoto === 'function' ? callbacks.onPhoto : null;
   const ctx = canvas.getContext('2d', { alpha: false });
   let width = 1;
   let height = 1;
@@ -59,6 +60,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   let shootingStars = [];
   let fireworks = [];
   let photoCards = [];
+  let photoHitAreas = [];
   let loadedImages = new Map();
 
   // Offscreen sprite cache: key -> canvas
@@ -917,6 +919,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   }
 
   function drawPhotoCards(t, fov, camDist, morphFactor) {
+    photoHitAreas = [];
     if (!photoCards.length) return;
     const projected = [];
     for (let i = 0; i < photoCards.length; i++) {
@@ -948,7 +951,16 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       ctx.save();
       ctx.globalAlpha = alpha * (isBack ? 0.78 : 1);
       ctx.translate(item.p.x, item.p.y);
-      ctx.rotate(Math.sin(t * 0.8 + item.card.phase) * 0.08);
+      const rotation = Math.sin(t * 0.8 + item.card.phase) * 0.08;
+      ctx.rotate(rotation);
+      photoHitAreas.push({
+        x: item.p.x,
+        y: item.p.y,
+        w: w,
+        h: h,
+        rotation: rotation,
+        src: item.card.src
+      });
 
       ctx.fillStyle = item.card.borderColor;
       ctx.shadowColor = rgba(config.colors.secondary, 0.5);
@@ -1353,12 +1365,17 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
 
       const depthAlpha = Math.max(0.18, Math.min(1, 1.02 - (p.z + 220) / 860));
       const beatGlow = 1 + beatPulse * 0.32;
+      const treeLight = textFactor < 0.5 && morphFactor < 0.5
+        ? Math.max(0.45, Math.min(1.3, 0.78 + (pt.tx * 0.45 + pt.tz * 0.55) / 175 + pt.hNorm * 0.1))
+        : 1;
+      const alpha = Math.min(0.76, tw * depthAlpha * (0.24 + glowMul * 0.16) * waveBoost * beatGlow * (1 + textFactor * 0.25)) * formationAlpha;
       drawList.push({
         x: p.x,
         y: p.y,
         z: p.z,
         r: pt.size * p.scale * sizeBase * (1.02 + glowMul * 0.42) * (waveBoost > 1 ? 1.15 : 1) * (1 + beatPulse * 0.18) * (textFactor > 0.5 ? 0.88 : 1),
-        alpha: Math.min(0.76, tw * depthAlpha * (0.24 + glowMul * 0.16) * waveBoost * beatGlow * (1 + textFactor * 0.25)) * formationAlpha,
+        alpha: Math.min(0.82, alpha * treeLight),
+        blend: treeLight < 0.82 ? 'source-over' : 'lighter',
         sprite: spriteCache[pt.role + ':' + pt.shape] || spriteCache['primary:glow']
       });
     }
@@ -1426,15 +1443,18 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
       }
     }
 
-    // Draw all glowing particles with additive blending
+    // Dark tree facets retain their color before luminous particles add bloom.
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < drawList.length; i++) {
-      const d = drawList[i];
-      if (!d.sprite || d.r < 0.6 || d.alpha <= 0.01) continue;
-      if (d.x < -d.r || d.x > width + d.r || d.y < -d.r || d.y > height + d.r) continue;
-      ctx.globalAlpha = d.alpha;
-      ctx.drawImage(d.sprite, d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.globalCompositeOperation = pass === 0 ? 'source-over' : 'lighter';
+      for (let i = 0; i < drawList.length; i++) {
+        const d = drawList[i];
+        if ((d.blend || 'lighter') !== ctx.globalCompositeOperation) continue;
+        if (!d.sprite || d.r < 0.6 || d.alpha <= 0.01) continue;
+        if (d.x < -d.r || d.x > width + d.r || d.y < -d.r || d.y > height + d.r) continue;
+        ctx.globalAlpha = d.alpha;
+        ctx.drawImage(d.sprite, d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
+      }
     }
     ctx.restore();
 
@@ -1544,11 +1564,34 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     lastPointerY = e.clientY;
   }
 
-  function onPointerUp(e) {
-    if (isDragging && !dragMoved) {
-      const rect = canvas.getBoundingClientRect();
-      spawnFirework(e.clientX - rect.left, e.clientY - rect.top);
+  function pickPhoto(x, y) {
+    for (let i = photoHitAreas.length - 1; i >= 0; i--) {
+      const area = photoHitAreas[i];
+      const dx = x - area.x;
+      const dy = y - area.y;
+      const cos = Math.cos(-area.rotation);
+      const sin = Math.sin(-area.rotation);
+      const localX = dx * cos - dy * sin;
+      const localY = dx * sin + dy * cos;
+      if (Math.abs(localX) <= area.w / 2 && Math.abs(localY) <= area.h / 2) return area.src;
     }
+    return null;
+  }
+
+  function handleStageClick(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const photo = pickPhoto(x, y);
+    if (photo && onPhoto) {
+      onPhoto(photo);
+      return;
+    }
+    spawnFirework(x, y);
+  }
+
+  function onPointerUp(e) {
+    if (isDragging && !dragMoved) handleStageClick(e.clientX, e.clientY);
     isDragging = false;
   }
 
@@ -1596,8 +1639,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
   function onTouchEnd(e) {
     if (e.touches.length === 0) {
       if (isDragging && !dragMoved && e.changedTouches && e.changedTouches[0]) {
-        const rect = canvas.getBoundingClientRect();
-        spawnFirework(e.changedTouches[0].clientX - rect.left, e.changedTouches[0].clientY - rect.top);
+        handleStageClick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
       }
       isDragging = false;
       pinchDist = 0;
@@ -1744,6 +1786,7 @@ window.createParticleTreeEngine = function createParticleTreeEngine(canvas, init
     fitView,
     rotateBy,
     pulseBeat,
-    spawnFirework
+    spawnFirework,
+    pickPhoto
   };
 };

@@ -31,8 +31,23 @@
             <button class="pill-btn" id="stageFitBtn" data-icon="eye">全貌</button>
             <button class="pill-btn" id="stageMusicBtn" data-icon="player-play">试听音乐盒</button>
           </div>
-          <div class="stage-hint">拖拽旋转 · 滚轮缩放 · 点击绽放烟花 · 双击散开星河</div>
+          <div class="stage-hint">拖拽旋转 · 滚轮缩放 · 点击烟花 / 照片放大 · 双击散开星河</div>
         </div>
+
+        <section class="director-card" id="directorCard" aria-live="polite" hidden>
+          <div class="director-heading">
+            <div>
+              <div class="director-kicker">LUMIÈRE PRESENTS</div>
+              <h2 id="directorTitle">冰雪螺旋描绘</h2>
+              <p id="directorSubtitle">Frozen · Spiral Rise</p>
+            </div>
+            <button class="director-stop" id="btnDirectorStop" data-icon="x" aria-label="停止导演巡演">停止</button>
+          </div>
+          <div class="director-timeline">
+            <div class="director-track"><span id="directorProgress"></span></div>
+            <span id="directorStep">01 / 06</span>
+          </div>
+        </section>
 
         <!-- Gift Unwrap Preview Overlay (used in Preview Mode & Shared Links) -->
         <div class="unwrap-overlay" id="studioUnwrapOverlay">
@@ -57,6 +72,12 @@
       <span class="tv-foot tv-foot-left" aria-hidden="true"></span>
       <span class="tv-foot tv-foot-right" aria-hidden="true"></span>
     </div>
+  </div>
+
+  <div class="photo-lightbox" id="photoLightbox" role="dialog" aria-modal="true" aria-label="查看圣诞记忆照片" hidden>
+    <button class="photo-lightbox-close" id="photoLightboxClose" data-icon="x" aria-label="关闭照片"></button>
+    <img id="photoLightboxImage" alt="圣诞记忆照片" />
+    <p>这一瞬，值得被星光记住</p>
   </div>
 
   <div class="gesture-panel" id="gesturePanel" hidden>
@@ -235,6 +256,7 @@
 
         <div class="section-label">交互演示</div>
         <div class="pill-grid">
+          <button class="opt-pill director-launch" id="btnDirector" data-icon="movie" style="grid-column:span 2;">开启导演巡演 · 六幕光影</button>
           <button class="opt-pill" id="btnAnimGather" data-icon="refresh">重播成型动画</button>
           <button class="opt-pill" id="btnAnimScatter" data-icon="sparkles">切换散开/汇聚</button>
           <button class="opt-pill" id="btnAnimText" data-icon="typography" style="grid-column:span 2;">切换 3D 粒子文字变形</button>
